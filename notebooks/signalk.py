@@ -52,7 +52,8 @@ with app.setup(hide_code=True):
 
             def _do_request():
                 req = urllib.request.Request(url, data=body, headers=headers, method=method)
-                with urllib.request.urlopen(req) as resp:
+                # Local-only stand-in: url is the notebook's own Signal K server
+                with urllib.request.urlopen(req) as resp:  # nosec B310
                     return resp.read(), resp.status
 
             data, status = await asyncio.get_event_loop().run_in_executor(None, _do_request)
@@ -142,7 +143,7 @@ async def _(json, mo, provider_input, pyfetch, signalk_url, urlencode):
             )
             _data = json.loads(await _resp.string())
             _available_paths = sorted(_data) if isinstance(_data, list) else []
-        except Exception:
+        except Exception:  # nosec B110 - no path list, fall back to the defaults below
             pass
 
     _defaults = [
