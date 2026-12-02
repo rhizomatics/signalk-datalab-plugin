@@ -87,3 +87,9 @@ repos:
       - id: codespell
         exclude_types: [json] # lock files and data
         args: [--ignore-words-list, "froms"]
+  - repo: https://github.com/PyCQA/bandit
+    rev: "1.9.4"
+    hooks:
+      - id: bandit
+        args: [--quiet]
+        exclude: (^|/)tests?/
