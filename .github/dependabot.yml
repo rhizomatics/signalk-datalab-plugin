@@ -38,6 +38,7 @@ updates:
 
   - package-ecosystem: pip
     directory: /
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: cron
       cronjob: "0 6 1,15 * *"
@@ -53,6 +54,7 @@ updates:
 
   - package-ecosystem: pip
     directory: /packages/ibis-signalk
+    versioning-strategy: increase-if-necessary
     schedule:
       interval: cron
       cronjob: "0 6 1,15 * *"
