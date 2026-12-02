@@ -92,4 +92,10 @@ repos:
     hooks:
       - id: bandit
         args: [--quiet]
-        exclude: (^|/)tests?/
+        exclude: (^|/)tests?/|^notebooks/
+      # marimo writes every SQL cell as `mo.sql(f"""...""")` and rewrites the cell on save, so B608
+      # ("SQL built from a string") fires on each one and a `# nosec` comment would not survive editing
+      - id: bandit
+        name: bandit (notebooks)
+        args: [--quiet, --skip, B608]
+        files: ^notebooks/

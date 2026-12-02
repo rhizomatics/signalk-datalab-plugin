@@ -1,6 +1,17 @@
 > [!TIP]
 > For the Marimo notebooks, see their [Release Notes](https://github.com/marimo-team/marimo/releases)
 
+# v0.7.2 - Dec 2026
+
+## 🐛 Bug fixes
+
+- **SQL with DuckDB**: a file uploaded with a `'` in its name no longer breaks the query that reads it. Uploads are saved as a temporary file under their own name, keeping only the `.csv` or `.parquet` extension
+- `ibis-signalk` 0.1.5 accepts only `http` and `https` Signal K URLs
+
+## 🔧 Maintenance
+
+- The bandit security check now passes. Notebook SQL cells are exempt from its "SQL built from a string" check, since that's how marimo writes every SQL cell
+
 # v0.7.1 - Nov 2026
 
 ## 🐛 Bug fixes

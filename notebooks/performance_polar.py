@@ -32,7 +32,8 @@ with app.setup(hide_code=True):
         # credentials="include" are accepted and ignored.
         async def pyfetch(url, **kwargs):
             def _do_request():
-                with urllib.request.urlopen(url) as resp:
+                # Local-only stand-in: url is the notebook's own Signal K server
+                with urllib.request.urlopen(url) as resp:  # nosec B310
                     return resp.read(), resp.status
 
             data, status = await asyncio.get_event_loop().run_in_executor(None, _do_request)

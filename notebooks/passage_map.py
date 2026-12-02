@@ -13,7 +13,7 @@ with app.setup(hide_code=True):
     import os
     from datetime import datetime, timedelta, timezone
     from urllib.parse import urlencode
-    from xml.sax.saxutils import escape
+    from xml.sax.saxutils import escape  # nosec B406 - escapes output, parses nothing
 
     # Displaying UTC timestamps needs the tzdata package, which Pyodide only
     # loads when it sees it imported
@@ -42,7 +42,8 @@ with app.setup(hide_code=True):
         # credentials="include" are accepted and ignored.
         async def pyfetch(url, **kwargs):
             def _do_request():
-                with urllib.request.urlopen(url) as resp:
+                # Local-only stand-in: url is the notebook's own Signal K server
+                with urllib.request.urlopen(url) as resp:  # nosec B310
                     return resp.read(), resp.status
 
             data, status = await asyncio.get_event_loop().run_in_executor(None, _do_request)
@@ -452,7 +453,7 @@ def demo_fixes() -> list:
     import math
     import random
 
-    rng = random.Random(1)
+    rng = random.Random(1)  # nosec B311 - reproducible demo track, not security
     m_per_deg_lat = 111_320
     m_per_deg_lon = m_per_deg_lat * math.cos(math.radians(55.76))
 

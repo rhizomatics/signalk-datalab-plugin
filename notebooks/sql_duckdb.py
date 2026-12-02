@@ -356,10 +356,16 @@ def _():
 
 @app.cell(hide_code=True)
 def _(upload):
+    import os as _os
+    import tempfile as _tempfile
+
     mo.stop(not upload.value)
-    uploaded_path = f"/tmp/{upload.name()}"
-    with open(uploaded_path, "wb") as _f:
+    # Keep only the extension, which DuckDB uses to pick the reader: the
+    # uploaded file's name would go into the SQL string below unescaped
+    _suffix = _os.path.splitext(upload.name())[1].lower()
+    with _tempfile.NamedTemporaryFile(suffix=_suffix, delete=False) as _f:
         _f.write(upload.contents())
+        uploaded_path = _f.name
     return (uploaded_path,)
 
 

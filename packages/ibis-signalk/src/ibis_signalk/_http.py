@@ -17,12 +17,15 @@ def get_json(url: str, params: dict[str, str] | None = None, timeout: float = DE
     Uses the standard library rather than httpx, and in a marimo WASM
     notebook the browser itself, so it has no dependencies to install there.
     """
+    scheme = urllib.parse.urlsplit(url).scheme
+    if scheme not in ("http", "https"):
+        raise ValueError(f"Signal K URLs must be http or https, not {scheme or 'schemeless'}: {url}")
     if params:
         url = f"{url}?{urllib.parse.urlencode(params)}"
     if "pyodide" in sys.modules:
         return _browser_get_json(url)
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310 - scheme checked above
         return json.loads(resp.read().decode("utf-8"))
 
 
