@@ -8,11 +8,11 @@
 
 This plugin offers a variety of **Data Notebooks**, using [Marimo](https://marimo.io) and Python. Notebooks run [entirely in the browser](https://docs.marimo.io/guides/wasm/), using WebAssembly (WASM) to keep the server load minimal and best suited to Raspberry Pi, NanoPi etc servers.
 
-It comes with several _experiments_, working notebooks that use different ways to pull selected paths out of the SignalK History API and demonstration of how the data can be tabluated, charted or otherwise analyzed.
+It comes with several _experiments_, working notebooks that use different ways to pull selected paths out of the SignalK History API and demonstration of how the data can be tabulated, charted or otherwise analyzed.
 
 > [!NOTE]
 > **Why Marimo and not Jupyter?**
-> Marimo has notebooks that are pure Python scripts, and DAG-aware. The 'DAG' here refers to a 'directed acyclic graph', and in simple terms means it works out which cells are stale and need to be recalcuated because cells they depend on have changed - like Excel does.
+> Marimo has notebooks that are pure Python scripts, and DAG-aware. The 'DAG' here refers to a 'directed acyclic graph', and in simple terms means it works out which cells are stale and need to be recalculated because cells they depend on have changed - like Excel does.
 
 ![Notebook Gallery](assets/screenshots/gallery.png)
 
