@@ -26,4 +26,6 @@ jobs:
       enable-armv7: true
       format-check-command: npm run fmt:check
       coverage-command: npm run coverage
-      node-versions: '["22", "24"]'
+      # An exception to policies/signalk_versions.md in rhizomatics/hq: datalab is experimental, so it requires Node 24
+      # (engines.node) and tests 24 and 26, where the other plugins keep 22 for boats that lag behind.
+      node-versions: '["24", "26"]'
