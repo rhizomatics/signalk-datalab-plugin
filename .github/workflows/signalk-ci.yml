@@ -20,3 +20,4 @@ jobs:
       enable-armv7: true
       format-check-command: npm run fmt:check
       coverage-command: npm run coverage
+      node-versions: '["22", "24"]'
