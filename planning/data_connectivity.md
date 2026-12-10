@@ -9,7 +9,7 @@ Storage will be in memory, since predicate push down means filtering and summati
 
 ## Test Environment
 
-SignalK History API at http://10.36.10.20/signalk/v2/api/history
+SignalK History API at http://signalk.example.lan/signalk/v2/api/history
 
 ## Discovery
 
