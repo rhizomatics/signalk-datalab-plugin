@@ -56,7 +56,11 @@ const goatcounterHead =
     ? [
         {
           tag: "script",
-          attrs: { "data-goatcounter": "https://signalk-datalab.goatcounter.com/count", async: true, src: "//gc.zgo.at/count.js" },
+          attrs: {
+            "data-goatcounter": "https://signalk-datalab.goatcounter.com/count",
+            async: true,
+            src: "//gc.zgo.at/count.js",
+          },
         },
       ]
     : [];
