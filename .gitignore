@@ -10,6 +10,7 @@ notebooks/__marimo__/
 **/__marimo__
 **/node_modules
 site/.astro
+.vscode/settings.json
 
 # marimo WASM build output (rebuilt by npm run build:wasm / prepare)
 public/
