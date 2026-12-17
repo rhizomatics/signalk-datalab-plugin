@@ -11,7 +11,7 @@ Marimo notebooks have lots of different ways of integrating with AI models, incl
 
 Marimo's **External agents** feature (a Labs feature, turned on in marimo's _User Settings_ as "External Agents") can connect a local Claude Code, Codex, Gemini or OpenCode to the notebook in the browser, and doesn't need its own API Key. It does need a terminal command to start a bridge, so it's aimed at technical users for now:
 
-![User Settings](../../assets/screenshots/user_settings.png)
+![User Settings](../assets/screenshots/user_settings.png)
 
 This command runs an ACP server, then wires its `stdin`/`stdout` to a websocket on a port that an ACP client, such as runs inside Marimo expects. Run it from the plugin's `agent` directory, whose `CLAUDE.md` tells Claude how to find the notebook in the browser and what works there:
 
@@ -24,7 +24,7 @@ From a clone of this repo, `npm run bridge` does the same.
 
 Once that's run, click on the little robot on the left hand bar, and then on the _Agents_ tab.
 
-![Agent Connected](../../assets/screenshots/claude_connected.png)
+![Agent Connected](../assets/screenshots/claude_connected.png)
 
 The notebook connects to the bridge on the same host name it was loaded from (`ws://<host>:3017`). If you open Data Lab from another machine, e.g. `http://my-boat.local:3000`, the bridge has to run on the SignalK server, with Node and a logged-in Claude Code there. The agent can read the notebook open in the browser, but changes it writes there don't show up in the open notebook, so it gives you the code for each cell to paste in.
 

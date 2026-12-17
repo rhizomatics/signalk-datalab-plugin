@@ -25,7 +25,7 @@
   },
   "files": [
     "agent/",
-    "assets/",
+    "docs/assets/",
     "dist/",
     "public/",
     "notebooks/"
@@ -43,7 +43,12 @@
     "prepack": "npm run build",
     "preview": "npm run build:wasm && node scripts/preview.js",
     "preview:serve": "node scripts/preview.js",
+    "preview:stop": "node scripts/preview-stop.js",
     "docs:dev": "npm --prefix site run dev -- --host",
+    "docs:dev:proxy": "npm --prefix site run dev:proxy",
+    "docs:stop": "npm --prefix site run astro -- dev stop",
+    "docs:status": "npm --prefix site run astro -- dev status",
+    "docs:logs": "npm --prefix site run astro -- dev logs",
     "test": "tsc && node --test test/*.test.js",
     "coverage": "tsc && node --test --experimental-test-coverage --test-coverage-include=dist/** test/*.test.js",
     "bridge": "cd agent && npx stdio-to-ws \"npx @zed-industries/claude-code-acp\" --port 3017",
@@ -75,11 +80,11 @@
   },
   "signalk": {
     "displayName": "Data Lab",
-    "appIcon": "assets/logo.svg",
+    "appIcon": "docs/assets/logo.svg",
     "screenshots": [
-      "assets/screenshots/gallery.png",
-      "assets/screenshots/stream_gusts.png",
-      "assets/screenshots/geospatial.png"
+      "docs/assets/screenshots/gallery.png",
+      "docs/assets/screenshots/stream_gusts.png",
+      "docs/assets/screenshots/geospatial.png"
     ]
   }
 }

@@ -9,7 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "dev:proxy": "SITE_BASE=/absproxy/4321 astro dev --host 0.0.0.0 --port 4321"
+    "dev:proxy": "SITE_BASE=/proxy/4321 astro dev --host 0.0.0.0 --port 4321"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.7",

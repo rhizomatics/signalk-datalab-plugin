@@ -13,7 +13,7 @@ site/.astro
 .vscode/settings.json
 
 # marimo WASM build output (rebuilt by npm run build:wasm / prepare)
-public/
+/public/
 
 # Logs
 logs
@@ -88,3 +88,6 @@ web_modules/
 
 # Stores VSCode versions used for testing VSCode extensions
 .vscode-test
+
+# Per-machine settings, e.g. DOCS_ALLOWED_HOSTS
+mise.local.toml

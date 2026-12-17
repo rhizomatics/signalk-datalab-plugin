@@ -1,6 +1,7 @@
 // Local preview of the WASM build in public/.
 // The notebook calls the SignalK API on its own origin, so /signalk/* is
 // proxied to a real server (SIGNALK_URL, default http://localhost:3000).
+const fs = require("node:fs");
 const http = require("node:http");
 const https = require("node:https");
 const path = require("node:path");
@@ -8,6 +9,8 @@ const express = require("express");
 
 const root = path.join(__dirname, "..");
 const port = Number(process.env.PORT || 8080);
+// Where the running preview's pid is kept, for npm run preview:stop
+const pidFile = path.join(root, ".cache", "preview.pid");
 const target = new URL(process.env.SIGNALK_URL || "http://localhost:3000");
 const client = target.protocol === "https:" ? https : http;
 
@@ -44,9 +47,28 @@ web.use("/signalk", (req, res) => {
 
 web.use(express.static(path.join(root, "public")));
 
-const server = web.listen(port, () => {
+// Express 5 calls this on a failed listen too, with the error
+const server = web.listen(port, (err) => {
+  if (err?.code === "EADDRINUSE") {
+    console.error(`Port ${port} is in use: is a preview already running? Stop it with npm run preview:stop`);
+    process.exit(1);
+  }
+  if (err) throw err;
+  fs.mkdirSync(path.dirname(pidFile), { recursive: true });
+  fs.writeFileSync(pidFile, String(process.pid));
   console.log(`Data Lab preview on http://localhost:${port}/ (SignalK API -> ${target.origin})`);
+  console.log("Stop: npm run preview:stop");
 });
+
+function removePidFile() {
+  try {
+    if (fs.readFileSync(pidFile, "utf8").trim() === String(process.pid)) fs.rmSync(pidFile);
+  } catch {
+    // already gone
+  }
+}
+process.on("exit", removePidFile);
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => process.exit(0));
 
 // WebSocket connections (the Live Stream notebook's /signalk/v1/stream) arrive
 // as upgrade requests, which express doesn't see, so forward them separately

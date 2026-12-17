@@ -40,7 +40,7 @@ The workflow checks that the release tag matches `package.json`, runs lint, the 
    npm version <VERSION> --no-git-tag-version
    ```
 
-2. Rebuild from scratch, then check what the package will contain, including `assets/logo.svg` and `assets/screenshots/` for the App Store. `npm run clean` removes everything the build generates (`dist/`, `public/`, `coverage/`):
+2. Rebuild from scratch, then check what the package will contain, including `docs/assets/logo.svg` and `docs/assets/screenshots/` for the App Store. `npm run clean` removes everything the build generates (`dist/`, `public/`, `coverage/`):
 
    ```bash
    npm run clean

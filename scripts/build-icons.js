@@ -3,7 +3,7 @@ const path = require("node:path");
 const { Resvg } = require("@resvg/resvg-js");
 
 const root = path.join(__dirname, "..");
-const svg = fs.readFileSync(path.join(root, "assets", "logo.svg"));
+const svg = fs.readFileSync(path.join(root, "docs", "assets", "logo.svg"));
 const outDir = path.join(root, "public");
 
 const sizes = {
@@ -19,4 +19,4 @@ for (const [filename, size] of Object.entries(sizes)) {
   fs.writeFileSync(path.join(outDir, filename), resvg.render().asPng());
 }
 
-fs.copyFileSync(path.join(root, "assets", "logo.svg"), path.join(outDir, "logo.svg"));
+fs.copyFileSync(path.join(root, "docs", "assets", "logo.svg"), path.join(outDir, "logo.svg"));
