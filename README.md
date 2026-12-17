@@ -18,7 +18,7 @@ It comes with several _experiments_, working notebooks that use different ways t
 
 Use the [Quick Start](docs/configuration/quick_start.md) to get up and running.
 
-## Related
+## Also Try
 
 - [signalk-cli](https://pypi.org/project/signalk-cli/) - A Python based CLI for extracting data and exploring paths on the SignalK APIs, with output to CSV or Apache Arrow dataframe (Feather). Also useful as a Python API for your own code.
 - More [SignalK plugins from Rhizomatics](https://www.rhizomatics.org.uk/sailing/) including support for eInk shelf labels (including LLM generated images using SignalK data), Bluetti powerbanks, using Teltonika modems as SignalK notifiers, squelching noisy SignalK deltas and more.

@@ -6,6 +6,7 @@ import GithubSlugger from "github-slugger";
 import { satteri } from "@astrojs/markdown-satteri";
 import githubAlerts from "./github-alerts.mjs";
 import docLinks from "./doc-links.mjs";
+import proxyBase from "./proxy-base.mjs";
 import { BASE, sidebarGroup } from "./doc-pages.mjs";
 
 function readmeSidebar() {
@@ -74,30 +75,11 @@ const goatcounterHead =
       ]
     : [];
 
-// code-server's port preview, /proxy/<port>/, drops that prefix before passing a request on, while the browser keeps
-// it in the address bar. So the site is built with the prefix as its base (npm run dev:proxy), and the dev server
-// puts it back on requests that arrive without it. Requests through /absproxy/<port>/ keep their prefix and pass
-// through unchanged.
-const restoreBase = {
-  name: "restore-base",
-  configureServer(server) {
-    if (BASE === "/") return;
-    // First in the stack, ahead of Astro's own middleware that strips the base
-    server.middlewares.stack.unshift({
-      route: "",
-      handle: (req, _res, next) => {
-        if (req.url && !req.url.startsWith(BASE) && req.url !== BASE.slice(0, -1)) req.url = BASE + req.url.slice(1);
-        next();
-      },
-    });
-  },
-};
-
 export default defineConfig({
   site: "https://signalk-datalab.rhizomatics.org.uk",
   base: BASE,
   vite: {
-    plugins: [restoreBase],
+    plugins: [proxyBase(BASE)],
     // Behind code-server's port proxy (npm run dev:proxy) requests come with code-server's host name,
     // which Vite's dev server otherwise refuses. Otherwise DOCS_ALLOWED_HOSTS (comma-separated, set in
     // your own environment, e.g. mise.local.toml) lets the dev server be browsed by another host's name.
