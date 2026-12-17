@@ -43,7 +43,7 @@
     "prepack": "npm run build",
     "preview": "npm run build:wasm && node scripts/preview.js",
     "preview:serve": "node scripts/preview.js",
-    "docs:dev": "npm --prefix site run dev",
+    "docs:dev": "npm --prefix site run dev -- --host",
     "test": "tsc && node --test test/*.test.js",
     "coverage": "tsc && node --test --experimental-test-coverage --test-coverage-include=dist/** test/*.test.js",
     "bridge": "cd agent && npx stdio-to-ws \"npx @zed-industries/claude-code-acp\" --port 3017",

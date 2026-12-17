@@ -1,3 +1,8 @@
+---
+icon: material/road-variant
+description: Future plans and ideas for SignalK Data Lab
+---
+
 # Roadmap
 
 - Code-less SignalK data integration: browsing, querying and extracting History API data without
