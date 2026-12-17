@@ -1,3 +1,9 @@
+---
+icon: material/compass-outline
+title: Design Principles
+description: Guiding principles for the design and implementation of Data Lab, including what it intentionally does not do.
+---
+
 # Design Principles
 
 The principles signalk-datalab-plugin is designed by. They start from the [Rhizomatics HQ policies](https://hq.rhizomatics.org.uk/policies/) that every
@@ -23,9 +29,9 @@ signalk-datalab-plugin aims to be an exemplary citizen of the SignalK and npm ec
 
 ## How the design changes
 
-- Major changes are planned as RFCs in `docs/developer/design/rfcs/` ([design policy](https://hq.rhizomatics.org.uk/policies/design/)). They're
+- Major changes are planned as RFCs in `docs/developer/rfcs/` ([design policy](https://hq.rhizomatics.org.uk/policies/design/)). They're
   listed with every other Rhizomatics product's on the [HQ RFCs page](https://hq.rhizomatics.org.uk/rfcs/).
-- Expected work, large and small, goes in a `roadmap.md` next to this file.
+- Expected work, large and small, goes in the [roadmap](../help/roadmap.md).
 - Releases follow the [release policy](https://hq.rhizomatics.org.uk/policies/release/): semantic versions, immutable, built and published by
   GitHub Actions.
 - Everything else follows the [project standards](https://hq.rhizomatics.org.uk/policies/project_standards/) shared by all Rhizomatics repos.
