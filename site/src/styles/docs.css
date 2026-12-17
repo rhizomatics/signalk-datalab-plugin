@@ -1,0 +1,4 @@
+/* Pages in docs/ start with a `# Heading` for GitHub, which Starlight already prints as the page title */
+.sl-markdown-content > h1:first-child {
+  display: none;
+}

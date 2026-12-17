@@ -5,6 +5,7 @@ import fs from "node:fs";
 import GithubSlugger from "github-slugger";
 import { satteri } from "@astrojs/markdown-satteri";
 import githubAlerts from "./github-alerts.mjs";
+import docLinks from "./doc-links.mjs";
 
 function readmeSidebar() {
   const md = fs.readFileSync("../README.md", "utf8");
@@ -68,8 +69,9 @@ const goatcounterHead =
 export default defineConfig({
   site: "https://signalk-datalab.rhizomatics.org.uk",
   markdown: {
-    // README.md uses GitHub's `> [!NOTE]` alerts; show them as Starlight asides
-    processor: satteri({ mdastPlugins: [githubAlerts] }),
+    // README.md and docs/ use GitHub's `> [!NOTE]` alerts; show them as Starlight asides. Their relative
+    // links to other .md files become site URLs.
+    processor: satteri({ mdastPlugins: [githubAlerts, docLinks] }),
   },
   integrations: [
     starlight({
@@ -83,7 +85,20 @@ export default defineConfig({
         replacesTitle: false,
       },
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/rhizomatics/signalk-datalab-plugin" }],
-      sidebar: [{ label: "Readme", link: "/" }, ...readmeSidebar()],
+      customCss: ["./src/styles/docs.css"],
+      sidebar: [
+        { label: "Readme", link: "/" },
+        ...readmeSidebar(),
+        // The repo's docs/ folder, one group per subfolder (see src/content.config.ts)
+        ...fs
+          .readdirSync("../docs", { withFileTypes: true })
+          .filter((d) => d.isDirectory())
+          .map((d) => ({
+            label: d.name[0].toUpperCase() + d.name.slice(1),
+            collapsed: true,
+            items: [{ autogenerate: { directory: d.name } }],
+          })),
+      ],
       plugins: [starlightLlmsTxt()],
     }),
   ],
