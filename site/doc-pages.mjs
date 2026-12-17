@@ -79,12 +79,23 @@ export function sidebarFor(dir) {
   return items;
 }
 
-// A collapsed group for a folder, labelled with its index.md's title, or the folder name
+// Labels for the standard sections (hq policies/docs.md), which mostly have no index.md: on Starlight, an index page
+// holding only a list of its section's pages adds nothing the sidebar doesn't show
+const SECTION_LABELS = {
+  usage: "Usage",
+  configuration: "Configuration",
+  help: "Help",
+  developer: "Developer",
+  rfcs: "RFCs",
+};
+
+// A collapsed group for a folder, labelled with its index.md's title, else its standard section label, else the folder
+// name
 export function sidebarGroup(dir) {
   const index = ["index.md", "index.mdx"].map((i) => path.join(dir, i)).find(fs.existsSync);
   const name = path.basename(dir);
   return {
-    label: index ? titleOf(index) : name[0].toUpperCase() + name.slice(1),
+    label: index ? titleOf(index) : (SECTION_LABELS[name] ?? name[0].toUpperCase() + name.slice(1)),
     collapsed: true,
     items: sidebarFor(dir),
   };
