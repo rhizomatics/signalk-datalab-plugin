@@ -13,3 +13,7 @@ Without any history, choose **Demo passage** for a made-up day on the Firth of C
 > It loads GeoPandas, Shapely, pyproj, pandas and pyarrow when it opens, about 20 MB, so the first visit takes a while. The map background needs an internet connection; without one, the track is drawn on a blank background and the downloads still work.
 
 ![Geospatial Example](../assets/screenshots/geospatial.png)
+
+## Source
+
+{{ notebook_source("passage_map.py") }}

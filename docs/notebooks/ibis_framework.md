@@ -13,3 +13,7 @@ It also shows what makes Ibis useful here:
 - **Which instruments reported, and when**: a heatmap of every path in the chosen namespaces against time, so you can see when a sensor or its connection dropped out, with a warning for any that have gone quiet.
 
 ![SignalK Data in Notebook Data Explorer](../assets/screenshots/data_explorer.png)
+
+## Source
+
+{{ notebook_source("data_source_explorer.py") }}

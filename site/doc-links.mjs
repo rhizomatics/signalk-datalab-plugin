@@ -5,8 +5,11 @@
 //   outside docs/ (planning/, notebooks/, ...), goes to that file on GitHub instead.
 // - A paragraph holding only an MkDocs macro listing a section's pages, `{{ child_pills }}` or
 //   `{{ pagetree(...) }}`, becomes a list of the pages in that folder.
+// - A paragraph holding only `{{ notebook_source("signalk.py") }}` becomes that notebook's Python source, read
+//   from notebooks/ at build time, as a highlighted code block in a collapsed <details>.
 //
 // A factory, so each document's plugin knows the file it's in (Sätteri's `fileURL`).
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineMdastPlugin } from "satteri";
@@ -15,6 +18,36 @@ import { DOCS, REPO, childPages, isMarkdown, pageUrl } from "./doc-pages.mjs";
 const GITHUB = "https://github.com/rhizomatics/signalk-datalab-plugin/blob/main/";
 const IMAGE = /\.(png|jpe?g|gif|svg|webp|avif)$/i;
 const PAGE_LIST = /^\{\{\s*(child_pills|pagetree\([^)]*\))\s*\}\}$/;
+// Quotes may arrive curly: smart punctuation runs before this plugin
+const NOTEBOOK_SOURCE = /^\{\{\s*notebook_source\(\s*["'“‘]([\w.-]+\.py)["'”’]\s*\)\s*\}\}$/;
+const NOTEBOOKS = path.join(REPO, "notebooks");
+
+// <details><summary>Python source: name.py</summary> ```python ... ``` </details>, as mdast nodes with the
+// HTML element names set, as github-alerts.mjs does. A missing notebook fails the build rather than the page.
+function notebookSource(name) {
+  const file = path.join(NOTEBOOKS, name);
+  if (!fs.existsSync(file)) throw new Error(`notebook_source: no notebook ${posix(path.relative(REPO, file))}`);
+  return {
+    type: "blockquote",
+    data: { hName: "details", hProperties: { className: ["notebook-source"] } },
+    children: [
+      {
+        type: "paragraph",
+        data: { hName: "summary" },
+        children: [
+          { type: "text", value: "Python source: " },
+          { type: "inlineCode", value: name },
+        ],
+      },
+      {
+        type: "code",
+        lang: "python",
+        meta: `title="notebooks/${name}"`,
+        value: fs.readFileSync(file, "utf8").trimEnd(),
+      },
+    ],
+  };
+}
 
 const posix = (p) => p.split(path.sep).join("/");
 
@@ -44,8 +77,15 @@ export default ({ fileURL }) => {
     link: relink,
     definition: relink,
     paragraph(node, ctx) {
-      const only = node.children?.length === 1 ? node.children[0] : undefined;
-      if (only?.type !== "text" || !PAGE_LIST.test(only.value.trim())) return;
+      // Smart punctuation can split the text into several nodes
+      if (!node.children?.length || !node.children.every((c) => c.type === "text")) return;
+      const text = node.children
+        .map((c) => c.value)
+        .join("")
+        .trim();
+      const notebook = NOTEBOOK_SOURCE.exec(text);
+      if (notebook) return ctx.replaceNode(node, notebookSource(notebook[1]));
+      if (!PAGE_LIST.test(text)) return;
       ctx.replaceNode(node, {
         type: "list",
         ordered: false,

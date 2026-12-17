@@ -11,3 +11,7 @@ The **Analyze and Export with signalk-cli** notebook, linked from the top of Dat
 > It installs `signalk-cli` when it opens, which takes a few seconds the first time.
 
 ![Quick Analysis Panel](../assets/screenshots/quick_analysis.png)
+
+## Source
+
+{{ notebook_source("history_export.py") }}

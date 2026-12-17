@@ -10,6 +10,7 @@ description: Future plans and ideas for SignalK Data Lab
   for the design sketch.
 - Server notebooks: marimo on a server, in a container managed by signalk-container or self-hosted, alongside
   the browser notebooks. See [RFC0001](../developer/rfcs/0001-server_notebooks.md).
+- A [ggsql](https://ggsql.org/) notebook
 
 Any future work will follow the
 [SignalK product line strategy](https://github.com/rhizomatics/hq/blob/main/strategies/signalk.md) in Rhizomatics HQ.

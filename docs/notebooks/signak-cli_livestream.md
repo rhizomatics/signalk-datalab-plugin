@@ -10,3 +10,7 @@ The **Live Stream With signalk-cli** notebook subscribes to the SignalK delta st
 Each notebook's opening cell lists the limitations of its approach.
 
 ![Streaming Wind Gusts](../assets/screenshots/stream_gusts.png)
+
+## Source
+
+{{ notebook_source("live_stream.py") }}

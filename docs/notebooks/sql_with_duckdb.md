@@ -9,3 +9,7 @@ The **SQL with DuckDB** notebook fetches history into a `signalk_history` table 
 
 > [!NOTE]
 > DuckDB and the packages marimo loads alongside it are about 28 MB, so the first visit takes a while. The other notebooks don't load DuckDB.
+
+## Source
+
+{{ notebook_source("sql_duckdb.py") }}

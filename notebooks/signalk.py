@@ -87,12 +87,11 @@ def _(mo):
     - Only numbers are kept: positions and other objects come through as empty
     values. [Analyze and Export with signalk-cli](history_export.html) keeps positions.
     - The path list offers paths with data in the last 24 hours.
-    - Polars in the browser is a WebAssembly build from a one-person project
-    ([xlwings/polars-pyodide](https://github.com/xlwings/polars-pyodide)), not the
-    polars team, and trails the desktop release (1.33 against 1.44 in September
-    2026), so newer features and some bug fixes are missing. Other compiled
-    libraries, such as pyarrow, numpy and pandas, lag behind in the same way. This notebook works
-    around one such bug, with string columns.
+    - Polars in the browser is stuck at 1.33, while desktop polars has moved on to
+    2.x (December 2026), so newer features and some bug fixes are missing; see
+    [why](https://signalk-datalab.rhizomatics.org.uk/help/faqs/#why-is-polars-in-the-browser-an-older-version).
+    Other compiled libraries, such as pyarrow, numpy and pandas, lag behind in a
+    similar way. This notebook works around one such bug, with string columns.
 
     Find the other notebooks in the [gallery](index.html).
     """)

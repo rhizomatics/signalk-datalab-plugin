@@ -14,3 +14,7 @@ The **Performance Polars** notebook builds a polar diagram from your own sailing
 > Histograms aren't shown in the data browser for SignalK tables by default. Column stats (counts, missing values, min/max, averages) work, but the charts that need histograms are left out. To turn them on, install `duckdb` from marimo's package manager panel; it's a sizeable download. Overall figures cover the last hour unless you filter on `timestamp`.
 
 ![Example Generated Polar](../assets/screenshots/polar_diagram.png)
+
+## Source
+
+{{ notebook_source("performance_polar.py") }}
