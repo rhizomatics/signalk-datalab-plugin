@@ -9,3 +9,5 @@ The **Analyze with Polars Dataframes** notebook uses [Polars](https://docs.pola.
 
 > [!NOTE]
 > Don't confuse "Polars Dataframes" with performance polars for a boat. The Dataframes library has a Polar Bear logo to help you remember, and there's a real [Performance Polars Notebook](./performance_polars.md) to play with.
+
+![Notebook](../assets/screenshots/polarsdf_notebook.png)
