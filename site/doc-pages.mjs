@@ -21,9 +21,13 @@ export const pageId = (rel) =>
     .join("/")
     .replace(/\/index$/, "");
 
+// The path the site is served under: / when published. SITE_BASE sets another, e.g. for a preview behind
+// code-server's port proxy (npm run dev:proxy).
+export const BASE = (process.env.SITE_BASE ?? "/").replace(/\/?$/, "/");
+
 export const pageUrl = (rel) => {
   const id = pageId(rel);
-  return id === "index" ? "/" : `/${id}/`;
+  return id === "index" ? BASE : `${BASE}${id}/`;
 };
 
 // Starlight requires a title; docs/ pages mostly have none in frontmatter, only a `# Heading`. Take the
@@ -51,4 +55,37 @@ export function childPages(dir) {
     })
     .filter(Boolean)
     .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+// Sidebar entries for a folder of docs/: its index.md as "Overview", then its pages, then a collapsed group
+// for each subfolder. Starlight's `autogenerate` can't be used: it finds a folder's pages by their path
+// under site/src/content/docs/, which pages loaded from docs/ aren't in.
+export function sidebarFor(dir) {
+  const rel = (file) => path.relative(DOCS, file).split(path.sep).join("/");
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  const items = [];
+  for (const d of entries) {
+    const file = path.join(dir, d.name);
+    if (d.isFile() && isMarkdown(d.name)) {
+      const id = pageId(rel(file));
+      items.push(d.name.startsWith("index.") ? { label: "Overview", slug: id } : { slug: id });
+    }
+  }
+  // Overview first
+  items.sort((a, b) => (b.label === "Overview") - (a.label === "Overview"));
+  for (const d of entries) {
+    if (d.isDirectory()) items.push(sidebarGroup(path.join(dir, d.name)));
+  }
+  return items;
+}
+
+// A collapsed group for a folder, labelled with its index.md's title, or the folder name
+export function sidebarGroup(dir) {
+  const index = ["index.md", "index.mdx"].map((i) => path.join(dir, i)).find(fs.existsSync);
+  const name = path.basename(dir);
+  return {
+    label: index ? titleOf(index) : name[0].toUpperCase() + name.slice(1),
+    collapsed: true,
+    items: sidebarFor(dir),
+  };
 }

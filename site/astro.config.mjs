@@ -6,6 +6,7 @@ import GithubSlugger from "github-slugger";
 import { satteri } from "@astrojs/markdown-satteri";
 import githubAlerts from "./github-alerts.mjs";
 import docLinks from "./doc-links.mjs";
+import { BASE, sidebarGroup } from "./doc-pages.mjs";
 
 function readmeSidebar() {
   const md = fs.readFileSync("../README.md", "utf8");
@@ -68,6 +69,10 @@ const goatcounterHead =
 
 export default defineConfig({
   site: "https://signalk-datalab.rhizomatics.org.uk",
+  base: BASE,
+  // Behind code-server's port proxy (npm run dev:proxy) requests come with code-server's host name,
+  // which Vite's dev server otherwise refuses
+  vite: BASE === "/" ? {} : { server: { allowedHosts: true } },
   markdown: {
     // README.md and docs/ use GitHub's `> [!NOTE]` alerts; show them as Starlight asides. Their relative
     // links to other .md files become site URLs.
@@ -89,15 +94,11 @@ export default defineConfig({
       sidebar: [
         { label: "Readme", link: "/" },
         ...readmeSidebar(),
-        // The repo's docs/ folder, one group per subfolder (see src/content.config.ts)
+        // The repo's docs/ folder, one group per subfolder
         ...fs
           .readdirSync("../docs", { withFileTypes: true })
           .filter((d) => d.isDirectory())
-          .map((d) => ({
-            label: d.name[0].toUpperCase() + d.name.slice(1),
-            collapsed: true,
-            items: [{ autogenerate: { directory: d.name } }],
-          })),
+          .map((d) => sidebarGroup(`../docs/${d.name}`)),
       ],
       plugins: [starlightLlmsTxt()],
     }),
