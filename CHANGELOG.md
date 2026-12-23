@@ -13,7 +13,7 @@
 
 ## 📚 Documentation
 
-- New live page, [Try Performance Polars](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/): the polar diagram running in your browser on the demo data, no boat or SignalK server needed. The docs site's `.mdx` pages can now hold live marimo cells, with marimo's [mdx-marimo](https://github.com/marimo-team/mdx-marimo)
+- New live page, [Try Performance Polars](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/): the polar diagram running in your browser on the demo data, no boat or SignalK server needed, linked by a button from the README and the notebook's page. The docs site's `.mdx` pages can now hold live marimo cells, with marimo's [mdx-marimo](https://github.com/marimo-team/mdx-marimo)
 
 ## 🔧 Maintenance
 

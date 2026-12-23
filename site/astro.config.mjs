@@ -11,7 +11,7 @@ import { remarkMarimo } from "@marimo-team/mdx-marimo/remark";
 import githubAlerts from "./github-alerts.mjs";
 import docLinks from "./doc-links.mjs";
 import proxyBase from "./proxy-base.mjs";
-import { BASE, sidebarGroup } from "./doc-pages.mjs";
+import { BASE, SITE, sidebarGroup } from "./doc-pages.mjs";
 
 function readmeSidebar() {
   const md = fs.readFileSync("../README.md", "utf8");
@@ -90,7 +90,7 @@ const goatcounterHead =
     : [];
 
 export default defineConfig({
-  site: "https://signalk-datalab.rhizomatics.org.uk",
+  site: SITE,
   base: BASE,
   vite: {
     plugins: [proxyBase(BASE)],
