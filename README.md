@@ -10,17 +10,15 @@ This plugin offers a variety of **Data Notebooks**, using [Marimo](https://marim
 
 It comes with several _experiments_, working notebooks that use different ways to pull selected paths out of the SignalK History API and demonstration of how the data can be tabulated, charted or otherwise analyzed.
 
-> [!NOTE]
-> **Why Marimo and not Jupyter?**
-> Marimo has notebooks that are pure Python scripts, and DAG-aware. The 'DAG' here refers to a 'directed acyclic graph', and in simple terms means it works out which cells are stale and need to be recalculated because cells they depend on have changed - like Excel does.
+[Live demo: Performance Polars](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/)
 
 ![Notebook Gallery](docs/assets/screenshots/gallery.png)
 
-Try one without a boat: the **Performance Polars** notebook's polar diagram, running in your browser on demo data.
-
-[Live demo: Performance Polars](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/)
-
 Use the [Quick Start](docs/configuration/quick_start.md) to get up and running.
+
+> [!NOTE]
+> **Why Marimo and not Jupyter?**
+> Marimo has notebooks that are pure Python scripts, and DAG-aware. The 'DAG' here refers to a 'directed acyclic graph', and in simple terms means it works out which cells are stale and need to be recalculated because cells they depend on have changed - like Excel does.
 
 ## Also Try
 
