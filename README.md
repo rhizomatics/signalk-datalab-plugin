@@ -16,6 +16,10 @@ It comes with several _experiments_, working notebooks that use different ways t
 
 ![Notebook Gallery](docs/assets/screenshots/gallery.png)
 
+Try one without a boat: the **Performance Polars** notebook's polar diagram, running in your browser on demo data.
+
+[Live demo: Performance Polars](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/)
+
 Use the [Quick Start](docs/configuration/quick_start.md) to get up and running.
 
 ## Also Try

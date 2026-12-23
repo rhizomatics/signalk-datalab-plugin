@@ -2,3 +2,34 @@
 .sl-markdown-content > h1:first-child {
   display: none;
 }
+
+/* A link to a live notebook page, as a button like Starlight's <LinkButton> (doc-links.mjs adds the class).
+   Starlight scopes its own button styles to that component, so they're repeated here. */
+.sl-markdown-content .live-demo-button {
+  align-items: center;
+  background: var(--sl-color-text-accent);
+  border: 1px solid var(--sl-color-text-accent);
+  border-radius: 999rem;
+  color: var(--sl-color-black);
+  display: inline-flex;
+  font-size: var(--sl-text-sm);
+  gap: 0.5em;
+  line-height: 1.1875;
+  outline-offset: 0.25rem;
+  padding: 0.4375rem 1.125rem;
+  text-decoration: none;
+}
+.sl-markdown-content .live-demo-button::before {
+  /* U+FE0E asks for the text glyph, in the button's colour, not an emoji */
+  content: "\25B6\FE0E";
+}
+.sl-markdown-content .live-demo-button:hover {
+  color: var(--sl-color-black);
+  filter: brightness(1.1);
+}
+@media (min-width: 50rem) {
+  .sl-markdown-content .live-demo-button {
+    font-size: var(--sl-text-base);
+    padding: 0.9375rem 1.25rem;
+  }
+}

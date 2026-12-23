@@ -1,6 +1,24 @@
 > [!TIP]
 > For the Marimo notebooks, see their [Release Notes](https://github.com/marimo-team/marimo/releases)
 
+# v0.7.3 - Dec 2026
+
+## AI Agents
+
+- Updated for marimo 0.26, which deprecated its External agents feature in favour of `marimo pair`
+  - The docs warn that External agents is deprecated. It's still the only way to connect a coding agent to the notebooks Data Lab serves, since `marimo pair` can't reach a notebook running in the browser
+  - The agent bridge (`npm run bridge`, and the command in the docs) uses `@agentclientprotocol/claude-agent-acp`, the new name of the deprecated `@zed-industries/claude-code-acp`
+  - Developing with Claude Code uses `marimo pair` to change and run the live notebook's cells, instead of marimo's MCP server. `npm run agent` no longer starts the MCP server or turns off marimo's access token, and `.mcp.json` is gone
+  - New `CLAUDE.md` for the `marimo pair` workflow, and a shorter `notebooks/CLAUDE.md`, keeping the browser (WASM) notes and replacing marimo's generic prompt with a few rules
+
+## 📚 Documentation
+
+- New live page, [Try Performance Polars](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/): the polar diagram running in your browser on the demo data, no boat or SignalK server needed, linked by a button from the README and the notebook's page. The docs site's `.mdx` pages can now hold live marimo cells, with marimo's [mdx-marimo](https://github.com/marimo-team/mdx-marimo)
+
+## 🔧 Maintenance
+
+- Notebook development uses marimo 0.26 or later
+
 # v0.7.2 - Dec 2026
 
 ## 🐛 Bug fixes

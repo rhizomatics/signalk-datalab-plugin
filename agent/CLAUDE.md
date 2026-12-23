@@ -2,6 +2,8 @@
 
 You were started by the ACP bridge for marimo's agent panel. The panel belongs to a Data Lab notebook running in the user's browser, in Pyodide (Python compiled to WebAssembly). The notebook is not on this machine's disk.
 
+If you were also given the repository's own `CLAUDE.md`, ignore what it says about `marimo pair`: that is for a notebook running on this machine, and `marimo pair` can't reach a notebook running in the browser.
+
 ## Finding the notebook
 
 - When marimo says the notebook is at `notebook.py`, it means `/marimo/notebook.py` in the browser's own filesystem. There's only ever one notebook open per panel, and that's the one the user is asking about, so don't ask which one it is.

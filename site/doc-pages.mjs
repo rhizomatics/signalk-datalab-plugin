@@ -25,6 +25,10 @@ export const pageId = (rel) =>
 // code-server's port proxy (npm run dev:proxy).
 export const BASE = (process.env.SITE_BASE ?? "/").replace(/\/?$/, "/");
 
+// Where the site is published. README.md and docs/ can link to its pages by this address, which works on GitHub
+// and npm too; on the site those links go to the same page under BASE.
+export const SITE = "https://signalk-datalab.rhizomatics.org.uk";
+
 export const pageUrl = (rel) => {
   const id = pageId(rel);
   return id === "index" ? BASE : `${BASE}${id}/`;
