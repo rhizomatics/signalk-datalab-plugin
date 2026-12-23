@@ -1,6 +1,7 @@
 ---
 # The functions cell is the Performance Polars notebook's own code (notebooks/performance_polar.py), copied in.
 # Keep the two in step until the demo can run the notebook itself (docs/developer/rfcs/0002-signalk_simulator.md).
+# The cell after it, writing the example CSV, is this page's own.
 title: Try Performance Polars
 description: Build a polar diagram in your browser from a demo season of sailing, with the Performance Polars notebook's own code.
 ---
@@ -14,6 +15,9 @@ import { Aside } from "@astrojs/starlight/components";
 This is the [Performance Polars](../performance_polars/) notebook's polar diagram, running in your browser on its demo
 data: a made-up season of sailing on a 36 ft cruiser. Move the sliders to change how the polar is built. In Data Lab,
 the same notebook builds it from your own boat's history.
+
+You can also [use your own data](#use-your-own-data): build the polar from your own sailing, and compare it with the
+demo, with another season, or with the polar the boat's designer published.
 
 <Aside>
   Python runs here in your browser, as it does in Data Lab. The polar and its sliders appear once Python has loaded,
@@ -29,11 +33,23 @@ dependencies = ["altair", "numpy"]
 import marimo as mo
 import altair as alt
 import numpy as np
+import csv
+import io
 import math
+import re
 ```
 
 ```python marimo output=false
 TWS_BANDS = [6, 8, 10, 12, 14, 16, 20, 25]
+MS_TO_KNOTS = 1.943844
+BOAT_SPEED_PATHS = ["navigation.speedThroughWater", "navigation.speedOverGround"]
+WIND_ANGLE_PATHS = ["environment.wind.angleTrueWater", "environment.wind.angleTrueGround"]
+WIND_SPEED_PATHS = ["environment.wind.speedTrue", "environment.wind.speedOverGround"]
+TABLE_COLUMNS = {
+    "bsp": ["bsp", "boatspeed", "stw", "speedthroughwater", "sog", "speedoverground"],
+    "twa": ["twa", "truewindangle"],
+    "tws": ["tws", "truewindspeed"],
+}
 
 
 def under_sail(samples: dict) -> dict:
@@ -60,6 +76,239 @@ def demo_samples() -> dict:
     shape = upwind * (1 - 0.18 * np.clip((twa - 115) / 65, 0, 1))
     bsp = np.minimum(hull * 1.03, 1.12 * hull * power * shape) + rng.normal(0, 0.35, n)
     return under_sail({"bsp": bsp, "twa": twa, "tws": tws})
+
+
+def read_csv(text: str) -> list:
+    """Rows of a CSV, comma, semicolon or tab separated."""
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
+    except csv.Error:
+        dialect = csv.excel
+    return [row for row in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in row)]
+
+
+def number(text: str) -> float | None:
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
+def samples_from_csv(text: str) -> tuple:
+    """Samples from a CSV, and a note of where they came from.
+
+    Two shapes are read. A Data Lab History Export (or signalk-cli) CSV has a
+    row per timestamp and path, in SignalK's units; it is summarised a minute
+    at a time as the notebook does. Any other CSV needs a column each for
+    true wind speed, true wind angle and boat speed, in knots and degrees.
+    """
+    rows = read_csv(text)
+    if len(rows) < 2:
+        raise LookupError("The file has no rows of data.")
+    header = [h.strip().lower() for h in rows[0]]
+    if {"timestamp", "path"} <= set(header):
+        return samples_from_history(header, rows[1:])
+    return samples_from_table(header, rows[1:])
+
+
+def samples_from_history(header: list, rows: list) -> tuple:
+    """Per-minute samples from History API rows: (timestamp, path, value)."""
+    value_column = next((c for c in ("value", "avg_value") if c in header), None)
+    if value_column is None:
+        raise LookupError("A history CSV needs a `value` or `avg_value` column.")
+    t, p, v = header.index("timestamp"), header.index("path"), header.index(value_column)
+    by_path = {}
+    for row in rows:
+        if len(row) <= max(t, p, v):
+            continue
+        value = number(row[v])
+        if value is None:
+            continue
+        # The first 16 characters of an ISO 8601 timestamp are its minute
+        by_path.setdefault(row[p], {}).setdefault(row[t][:16], []).append(value)
+
+    def pick(candidates, label):
+        path = next((c for c in candidates if c in by_path), None)
+        if path is None:
+            raise LookupError(
+                f"No {label} in the file: export one of " + ", ".join(f"`{c}`" for c in candidates) + "."
+            )
+        return path
+
+    bsp_path = pick(BOAT_SPEED_PATHS, "boat speed")
+    twa_path = pick(WIND_ANGLE_PATHS, "true wind angle")
+    tws_path = pick(WIND_SPEED_PATHS, "true wind speed")
+    bsp, twa, tws = by_path[bsp_path], by_path[twa_path], by_path[tws_path]
+    minutes = sorted(set(bsp) & set(twa) & set(tws))
+    if not minutes:
+        raise LookupError("Boat speed and true wind never fall in the same minute.")
+    samples = {
+        # Speeds are averaged over the minute; the angle is its first, as averaging
+        # angles either side of dead downwind would give head to wind
+        "bsp": np.array([np.mean(bsp[m]) for m in minutes]) * MS_TO_KNOTS,
+        "twa": np.degrees(np.abs([twa[m][0] for m in minutes])),
+        "tws": np.array([np.mean(tws[m]) for m in minutes]) * MS_TO_KNOTS,
+    }
+    return under_sail(samples), ", ".join(f"`{c}`" for c in (bsp_path, twa_path, tws_path))
+
+
+def samples_from_table(header: list, rows: list) -> tuple:
+    """Samples from columns of true wind speed and angle and boat speed."""
+    names = ["".join(ch for ch in h if ch.isalnum()) for h in header]
+    found = {}
+    for key, aliases in TABLE_COLUMNS.items():
+        index = next(
+            (i for alias in aliases for i, name in enumerate(names) if name.startswith(alias)), None
+        )
+        if index is None:
+            raise LookupError(
+                "The CSV needs columns named `tws`, `twa` and `bsp` (true wind speed and angle, and "
+                "boat speed, in knots and degrees), or to be a History Export from Data Lab."
+            )
+        found[key] = index
+    values = {key: [] for key in found}
+    for row in rows:
+        cells = [number(row[i]) if i < len(row) else None for i in found.values()]
+        if None in cells:
+            continue
+        for key, value in zip(found, cells):
+            values[key].append(value)
+    samples = {key: np.array(v, dtype=float) for key, v in values.items()}
+    # Port is negative in SignalK, and 180 to 360 degrees elsewhere
+    twa = np.abs(samples["twa"]) % 360
+    samples["twa"] = np.where(twa > 180, 360 - twa, twa)
+    used = ", ".join(f"`{header[i]}`" for i in found.values())
+    return under_sail(samples), used
+
+
+def add_file(added: dict, name: str, data: bytes):
+    """Read a file into `added`, for the A and B dropdowns, and say how it went.
+
+    A polar table, such as the designer's, is used as it is. Any other file is
+    read as sailing data, and its polar built as for SignalK history.
+    """
+    try:
+        text = data.decode("utf-8-sig")
+        if is_polar(name, text):
+            points = parse_pol(text)
+            entry = {"kind": "polar", "data": points, "note": f"the polar **{name}**"}
+            summary = f"a polar of {len(points)} points"
+        else:
+            samples, used = samples_from_csv(text)
+            entry = {"kind": "samples", "data": samples, "note": f"**{name}** ({used})"}
+            summary = f"{len(samples['bsp']):,} minutes under sail"
+    except (LookupError, ValueError) as e:
+        return mo.callout(mo.md(f"**Can't read {name}**: {e}"), kind="warn")
+    if entry["kind"] == "samples" and len(entry["data"]["bsp"]) < 30:
+        return mo.callout(
+            mo.md(f"Only {len(entry['data']['bsp'])} minutes under sail with true wind in **{name}**: too few for a polar."),
+            kind="warn",
+        )
+    label = f"File: {name}"
+    while label in added:
+        label += " (again)"
+    added[label] = entry
+    return mo.callout(mo.md(f"**{name}**: {summary}, now in **A** and **B** at the top."), kind="success")
+
+
+def data_sources(providers: list, added: dict) -> dict:
+    """The data there is to use here, for the A and B dropdowns.
+
+    Files added on the page come first, as they were added to be used, then
+    the SignalK server's history providers, then the demo season, which is
+    always there. SignalK often marks Kip as the default provider, but it
+    often holds little history, so Kip goes last of the providers.
+    """
+    sources = {label: ("file", label) for label in added}
+    for provider in sorted(providers, key=lambda p: p.lower().startswith("kip")):
+        sources[f"SignalK history: {provider}"] = ("signalk", provider)
+    sources["Demo season"] = ("demo", None)
+    return sources
+
+
+def default_pair(sources: dict, added: dict) -> tuple:
+    """The labels A and B start on: A the first source of sailing data; B the
+    first polar file added, such as the designer's, else another file added,
+    else nothing."""
+    def polar_file(label):
+        kind, key = sources[label]
+        return kind == "file" and added[key]["kind"] == "polar"
+
+    a = next((label for label in sources if not polar_file(label)), next(iter(sources)))
+    files = [label for label in sources if sources[label][0] == "file" and label != a]
+    b = next((label for label in files if polar_file(label)), files[0] if files else None)
+    return a, b
+
+
+def describe_source(entry: dict) -> str:
+    """A line saying what a chosen source holds."""
+    if entry["kind"] == "polar":
+        return f"{entry['note']}, {len(entry['data'])} points"
+    return f"{len(entry['data']['bsp']):,} minutes under sail, from {entry['note']}"
+
+
+def polar_of(entry: dict, quantile: float, min_samples: int) -> list:
+    """A chosen source's polar: built from its sailing, or a polar file's own."""
+    if entry["kind"] == "polar":
+        # Copies, as polar_chart adds each point's place to it
+        return [dict(p) for p in entry["data"]]
+    return build_polar(entry["data"], quantile=quantile, min_samples=min_samples)
+
+
+def is_polar(name: str, text: str) -> bool:
+    """Whether a file is a polar table rather than sailing data: a .pol file,
+    or one whose first cell names both axes, as `TWA\\TWS` does."""
+    if name.lower().endswith(".pol"):
+        return True
+    first = next((line for line in text.splitlines() if line.strip()), "")
+    cell = re.split(r"[\t;, ]", first.strip().lower())[0]
+    return "twa" in cell and "tws" in cell
+
+
+def parse_pol(text: str) -> list:
+    """Points of a polar file: true wind angle down, true wind speed across.
+
+    The layout OpenCPN and this notebook's download use, tab, semicolon,
+    comma or space separated, with the speeds in knots. Blank or zero cells
+    are gaps.
+    """
+    lines = [
+        line for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith(("#", "!", ";"))
+    ]
+    if len(lines) < 2:
+        raise ValueError("The file has no rows of speeds.")
+    separator = next((sep for sep in ("\t", ";", ",") if sep in lines[0]), None)
+
+    def cells(line):
+        return [c.strip() for c in (line.split(separator) if separator else line.split())]
+
+    # Whole wind speeds as ints, so 6.0 shares a colour with a built polar's 6
+    winds = [number(c) for c in cells(lines[0])[1:]]
+    winds = [int(w) if w is not None and w.is_integer() else w for w in winds]
+    points = []
+    for line in lines[1:]:
+        row = cells(line)
+        angle = number(row[0])
+        if angle is None or not 0 < angle <= 180:
+            continue
+        for tws, cell in zip(winds, row[1:]):
+            bsp = number(cell) if cell else None
+            if tws and bsp:
+                points.append({
+                    "tws": tws,
+                    "twa": angle,
+                    "bsp": bsp,
+                    "vmg": round(bsp * math.cos(math.radians(angle)), 2),
+                    "minutes": None,
+                })
+    if not points:
+        raise ValueError(
+            "No speeds found. The first row should be the wind speeds and the first "
+            "column the angles, as in the polar download."
+        )
+    return points
 
 
 def build_polar(samples: dict, quantile: float = 0.9, min_samples: int = 5, angle_step: int = 10) -> list:
@@ -91,16 +340,18 @@ def build_polar(samples: dict, quantile: float = 0.9, min_samples: int = 5, angl
     return points
 
 
-def polar_chart(polar: list):
+def polar_chart(polar: list, compare: list | None = None):
     """The classic half-circle polar plot, in altair.
 
     Altair has no polar coordinates, so each point is placed at
     (speed x sin angle, speed x cos angle), with rings and spokes drawn the
-    same way. Wind blows from the top.
+    same way. Wind blows from the top. A second polar to `compare` is drawn
+    dashed, in the same colours.
     """
-    top = max(p["bsp"] for p in polar)
+    compare = compare or []
+    top = max(p["bsp"] for p in polar + compare)
     radius = 2 * math.ceil(top / 2 + 0.25)
-    for p in polar:
+    for p in polar + compare:
         a = math.radians(p["twa"])
         p["x"], p["y"] = p["bsp"] * math.sin(a), p["bsp"] * math.cos(a)
 
@@ -146,13 +397,30 @@ def polar_chart(polar: list):
             alt.Tooltip("minutes:Q"),
         ],
     )
-    return (grid + text + lines).properties(width=size / 2, height=size)
+    chart = grid + text + lines
+    if compare:
+        chart += alt.Chart(alt.Data(values=compare)).mark_line(
+            point=alt.OverlayMarkDef(filled=False), strokeDash=[5, 4], interpolate="monotone"
+        ).encode(
+            x=x,
+            y=y,
+            order="twa:Q",
+            color=alt.Color("tws:O"),
+            tooltip=[
+                alt.Tooltip("tws:O", title="B: true wind kn"),
+                alt.Tooltip("twa:Q", title="B: true wind angle °"),
+                alt.Tooltip("bsp:Q", title="B: boat speed kn"),
+                alt.Tooltip("vmg:Q", title="B: VMG kn"),
+            ],
+        )
+    return chart.properties(width=size / 2, height=size)
 
 
 def best_angles_table(polar: list):
     """Per wind band: the angle and speed with the best VMG up and downwind."""
     rows = []
-    for band in TWS_BANDS:
+    # The bands in the polar: a polar file can have its own
+    for band in sorted({p["tws"] for p in polar}):
         points = [p for p in polar if p["tws"] == band]
         if not points:
             continue
@@ -190,16 +458,48 @@ def to_pol(polar: list) -> str:
     return "\n".join(lines) + "\n"
 ```
 
+```python marimo output=false
+
+
+def samples_csv(samples: dict) -> bytes:
+    """Samples as a CSV in the table shape this page reads."""
+    out = io.StringIO()
+    out.write("tws,twa,bsp\n")
+    for tws, twa, bsp in zip(samples["tws"], samples["twa"], samples["bsp"]):
+        out.write(f"{tws:.2f},{twa:.1f},{bsp:.2f}\n")
+    return out.getvalue().encode("utf-8")
+
+```
+
 ```python marimo
-samples = demo_samples()
-mo.md(f"**{len(samples['bsp']):,}** minutes under sail, from demo data")
+_sources = data_sources([], added_data)
+_a, _b = default_pair(_sources, added_data)
+source_input = mo.ui.dropdown(options=_sources, value=_a, label="A")
+compare_input = mo.ui.dropdown(
+    options={"Nothing": None} | _sources, value=_b or "Nothing", label="B, dashed"
+)
+mo.hstack([source_input, compare_input], justify="start", gap="1.5rem")
+```
+
+```python marimo
+chosen = {}
+for _name, _source in (("A", source_input.value), ("B", compare_input.value)):
+    if _source is None:
+        continue
+    _kind, _key = _source
+    if _kind == "demo":
+        chosen[_name] = {"kind": "samples", "data": demo_samples(), "note": "demo data"}
+    else:
+        chosen[_name] = added_data[_key]
+mo.md("  \n".join(f"**{_n}**: {describe_source(_e)}" for _n, _e in chosen.items()))
 ```
 
 ## Polar diagram
 
 Each line is a true wind speed band. A point is the boat speed reached at that true wind angle in that wind, as a high
 percentile of the minutes sailed there, which shows what the boat does when sailed well rather than on average. Port
-and starboard are combined.
+and starboard are combined. **A** is drawn solid, and **B**, if chosen, dashed in the same colours. The sliders change
+polars built from sailing; a polar file is drawn as it is.
 
 ```python marimo
 quantile_input = mo.ui.slider(
@@ -212,16 +512,18 @@ mo.hstack([quantile_input, min_samples_input], justify="start", gap="2rem")
 ```
 
 ```python marimo
-polar = build_polar(
-    samples, quantile=quantile_input.value, min_samples=min_samples_input.value
-)
+polar = polar_of(chosen["A"], quantile_input.value, min_samples_input.value)
+_compare = polar_of(chosen["B"], quantile_input.value, min_samples_input.value) if "B" in chosen else []
 mo.stop(not polar, mo.callout(mo.md("Not enough minutes in any band yet."), kind="info"))
-mo.vstack([polar_chart(polar), best_angles_table(polar)], gap="2rem")
+_angles = best_angles_table(polar)
+if _compare:
+    _angles = mo.ui.tabs({"A": _angles, "B": best_angles_table(_compare)})
+mo.vstack([polar_chart(polar, _compare), _angles], gap="2rem")
 ```
 
 ## Download
 
-The polar as a tab-separated table, true wind angle down and true wind speed across, in knots: the layout OpenCPN's
+Polar **A** as a tab-separated table, true wind angle down and true wind speed across, in knots: the layout OpenCPN's
 weather routing and other routing software read. Gaps are where there weren't enough minutes.
 
 ```python marimo
@@ -231,4 +533,72 @@ mo.download(
     mimetype="text/tab-separated-values",
     label="Download polar (.pol)",
 )
+```
+
+## Use your own data
+
+Add files to build polars from, or to compare with. Each file you choose is kept, listed by its name in **A** and **B**
+at the top, until you press **Clear files**; a file of the same name replaces the one there. Files are read by the
+Python running in your browser: nothing is uploaded, as this page has no server to send them to, and they're kept only
+until the page is reloaded. Three kinds work:
+
+- **A History Export from Data Lab.** In Data Lab's History Export notebook, fetch
+  `navigation.speedThroughWater,environment.wind.*` over a duration you were sailing, and press **Download CSV**. Use
+  `navigation.speedOverGround` instead if the boat has no log. The page summarises it a minute at a time, as
+  Performance Polars does with SignalK history, so a long export is fine. CSVs from `signalk-cli history` work too.
+- **A table of your own sailing**, from a logger, a spreadsheet or another program: columns for true wind speed, true
+  wind angle and boat speed, in knots and degrees. Name them `tws`, `twa` and `bsp`, or `True wind speed`,
+  `True wind angle` and `Boat speed`; any other columns are ignored. Each row counts as a minute, so a row a minute is
+  best. Angles to port can be negative or between 180 and 360 degrees.
+- **A polar**, such as the designer's or a sailmaker's, or one downloaded from this page or Data Lab: true wind speeds
+  across the first row, then a row for each true wind angle with the boat speeds, in knots, separated by tabs,
+  semicolons, commas or spaces. This is the layout OpenCPN reads, as a `.pol`, or a CSV starting `TWA\TWS`. Blank or
+  zero cells are gaps. It's drawn as it is, and starts as **B**, to compare with.
+
+Only time under sail counts: minutes under half a knot of boat speed, or in less than 3 knots of wind, are left out.
+
+<Aside type="tip" title="A template for your own data">
+
+The example CSV is the demo season as a table of your own sailing: a header row of `tws`, `twa` and `bsp`, then a row
+a minute. Use it as a template, replacing the rows with your own in the same columns and units, or add it as it is to
+see how a file is read.
+
+```python marimo
+mo.download(
+    data=samples_csv(demo_samples()),
+    filename="example-sailing.csv",
+    mimetype="text/csv",
+    label="Download Example CSV",
+)
+```
+
+</Aside>
+
+```python marimo output=false
+get_files, set_files = mo.state({})
+```
+
+```python marimo
+csv_input = mo.ui.file(
+    filetypes=[".csv", ".tsv", ".txt", ".pol"],
+    multiple=True,
+    kind="area",
+    label="Sailing data (CSV) or polars (.pol)",
+    on_change=lambda picked: set_files(lambda files: files | {f.name: f.contents for f in picked}),
+)
+clear_btn = mo.ui.button(label="Clear files", on_click=lambda _: set_files({}))
+mo.vstack([
+    csv_input,
+    mo.md(
+        "<small>A History Export CSV, a CSV of `tws`, `twa` and `bsp`, or a polar: a `.pol`, "
+        "or a CSV starting `TWA\\TWS`. Choose several at once if you like.</small>"
+    ),
+    clear_btn,
+])
+```
+
+```python marimo
+added_data = {}
+_notes = [add_file(added_data, _name, _data) for _name, _data in get_files().items()]
+mo.vstack(_notes)
 ```

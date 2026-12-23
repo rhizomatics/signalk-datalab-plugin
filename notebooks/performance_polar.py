@@ -7,10 +7,14 @@ with app.setup(hide_code=True):
     import marimo as mo
     import altair as alt
     import numpy as np
+    import csv
     import importlib
+    import io
     import json
     import math
     import os
+    import re
+    import sys
 
     try:
         from pyodide.http import pyfetch
@@ -54,6 +58,12 @@ with app.setup(hide_code=True):
     BOAT_SPEED_PATHS = ["navigation.speedThroughWater", "navigation.speedOverGround"]
     WIND_ANGLE_PATHS = ["environment.wind.angleTrueWater", "environment.wind.angleTrueGround"]
     WIND_SPEED_PATHS = ["environment.wind.speedTrue", "environment.wind.speedOverGround"]
+    # Column names a CSV of sailing can use, matched ignoring case, spaces and units
+    TABLE_COLUMNS = {
+        "bsp": ["bsp", "boatspeed", "stw", "speedthroughwater", "sog", "speedoverground"],
+        "twa": ["twa", "truewindangle"],
+        "tws": ["tws", "truewindspeed"],
+    }
 
 
 @app.cell(hide_code=True)
@@ -67,8 +77,11 @@ def _():
     See the best angles to sail upwind and downwind, and download the polar
     for OpenCPN and other routing software.
 
-    No sailing history with wind yet? Choose **Demo data** for a made-up
-    season on a 36 ft cruiser.
+    Choose what to build it from in **A**: the boat's SignalK history, a
+    file added under **Add your own data** at the bottom of the page, or a
+    made-up demo season on a 36 ft cruiser. To compare, choose another in
+    **B**, such as last season's sailing or the polar the designer published.
+    They list only what there is here.
 
     Cells run automatically as you change the inputs. If any look stale or empty,
     press **Run** (▶) at the bottom right of the page.
@@ -98,25 +111,10 @@ async def _():
             credentials="include",
         )
         _data = json.loads(await _resp.string())
-        _provider_options = list(_data.keys()) if isinstance(_data, dict) else _data
+        signalk_providers = list(_data.keys()) if isinstance(_data, dict) else _data
     except Exception:
-        _provider_options = []
+        signalk_providers = []
 
-    # SignalK often marks Kip as the default provider, but it often holds little
-    # history, so prefer the first provider that isn't Kip
-    _preferred = [p for p in _provider_options if not p.lower().startswith("kip")]
-
-    source_input = mo.ui.radio(
-        options=["SignalK history", "Demo data"],
-        value="SignalK history" if _provider_options else "Demo data",
-        label="Source",
-        inline=True,
-    )
-    provider_input = mo.ui.dropdown(
-        options=_provider_options,
-        value=(_preferred or _provider_options or [None])[0],
-        label="Provider",
-    )
     duration_input = mo.ui.dropdown(
         # The History API only takes time durations (PT...), not days
         options={
@@ -129,33 +127,50 @@ async def _():
         label="Duration",
     )
     fetch_btn = mo.ui.run_button(label="Build polar")
-    return duration_input, fetch_btn, provider_input, signalk_url, source_input
+    return duration_input, fetch_btn, signalk_providers, signalk_url
 
 
 @app.cell(hide_code=True)
-def _(duration_input, fetch_btn, provider_input, signalk_url, source_input):
-    if source_input.value == "Demo data":
-        _controls = mo.md(
-            "A made-up season on a 36 ft cruiser: a few thousand minutes of "
-            "sailing in 4 to 26 knots of wind, with the scatter real data has."
-        )
-    else:
-        _controls = mo.vstack([
-            mo.md(f"**History API Server** `{signalk_url}`"),
-            mo.hstack([provider_input, duration_input], justify="start", gap="1.5rem"),
+def _(added_data, signalk_providers):
+    _sources = data_sources(signalk_providers, added_data)
+    _a, _b = default_pair(_sources, added_data)
+    source_input = mo.ui.dropdown(options=_sources, value=_a, label="A")
+    compare_input = mo.ui.dropdown(
+        options={"Nothing": None} | _sources, value=_b or "Nothing", label="B, dashed"
+    )
+    return compare_input, source_input
+
+
+@app.cell(hide_code=True)
+def _(compare_input, duration_input, fetch_btn, signalk_url, source_input):
+    _kinds = {_s[0] for _s in (source_input.value, compare_input.value) if _s}
+    _rows = [mo.hstack([source_input, compare_input], justify="start", gap="1.5rem")]
+    if "signalk" in _kinds:
+        _rows += [
+            mo.hstack(
+                [duration_input, mo.md(f"**History API Server** `{signalk_url}`")],
+                justify="start",
+                gap="1.5rem",
+                align="center",
+            ),
             fetch_btn,
-        ])
-    mo.vstack([source_input, _controls])
+        ]
+    if "demo" in _kinds:
+        _rows.append(mo.md(
+            "**Demo season**: a few thousand minutes of made-up sailing on a 36 ft "
+            "cruiser, in 4 to 26 knots of wind, with the scatter real data has."
+        ))
+    if "file" in _kinds:
+        _rows.append(mo.md("Files are added under **Add your own data**, below."))
+    mo.vstack(_rows)
     return
 
 
 @app.cell(hide_code=True)
-async def _(source_input):
-    import sys as _sys
-
+async def _(compare_input, source_input):
     ibis_signalk = None
-    if source_input.value == "SignalK history":
-        if "pyodide" in _sys.modules:
+    if "signalk" in {_s[0] for _s in (source_input.value, compare_input.value) if _s}:
+        if "pyodide" in sys.modules:
             # In the browser, install the wheel the plugin serves alongside
             # this notebook
             import micropip as _micropip
@@ -181,45 +196,57 @@ async def _(source_input):
 
 @app.cell(hide_code=True)
 def _(
+    added_data,
+    compare_input,
     duration_input,
     fetch_btn,
     ibis_signalk,
-    provider_input,
     signalk_url,
     source_input,
 ):
-    if source_input.value == "Demo data":
-        samples = demo_samples()
-        sample_note = "demo data"
-    else:
-        mo.stop(
-            not fetch_btn.value,
-            mo.callout(mo.md("Press **Build polar** to load."), kind="info"),
-        )
-        _con = ibis_signalk.Backend()
-        _con.do_connect(
-            signalk_url, provider=provider_input.value, default_duration=duration_input.value
-        )
-        try:
-            with mo.status.spinner(title="Fetching a summary of each minute…"):
-                samples, _used = fetch_samples(_con)
-        except LookupError as _e:
-            mo.stop(True, mo.callout(mo.md(str(_e)), kind="warn"))
-        except Exception as _e:
-            mo.stop(True, mo.callout(mo.md(f"**Fetch failed**: {_e}"), kind="danger"))
-        sample_note = ", ".join(f"`{p}`" for p in _used)
-    mo.stop(
-        len(samples["bsp"]) < 30,
-        mo.callout(
-            mo.md(
-                f"Only {len(samples['bsp'])} minutes under sail with true wind in "
-                "this duration; try a longer one."
-            ),
-            kind="warn",
-        ),
-    )
-    mo.md(f"**{len(samples['bsp']):,}** minutes under sail, from {sample_note}")
-    return (samples,)
+    chosen = {}
+    _fetched = {}
+    for _name, _source in (("A", source_input.value), ("B", compare_input.value)):
+        if _source is None:
+            continue
+        _kind, _key = _source
+        if _kind == "demo":
+            chosen[_name] = {"kind": "samples", "data": demo_samples(), "note": "demo data"}
+        elif _kind == "file":
+            chosen[_name] = added_data[_key]
+        else:
+            mo.stop(
+                not fetch_btn.value,
+                mo.callout(mo.md("Press **Build polar** to load."), kind="info"),
+            )
+            if _key not in _fetched:
+                _con = ibis_signalk.Backend()
+                _con.do_connect(signalk_url, provider=_key, default_duration=duration_input.value)
+                try:
+                    with mo.status.spinner(title=f"Fetching a summary of each minute from {_key}…"):
+                        _samples, _used = fetch_samples(_con)
+                except LookupError as _e:
+                    mo.stop(True, mo.callout(mo.md(str(_e)), kind="warn"))
+                except Exception as _e:
+                    mo.stop(True, mo.callout(mo.md(f"**Fetch failed**: {_e}"), kind="danger"))
+                mo.stop(
+                    len(_samples["bsp"]) < 30,
+                    mo.callout(
+                        mo.md(
+                            f"Only {len(_samples['bsp'])} minutes under sail with true wind "
+                            f"in {_key} over this duration; try a longer one."
+                        ),
+                        kind="warn",
+                    ),
+                )
+                _fetched[_key] = {
+                    "kind": "samples",
+                    "data": _samples,
+                    "note": ", ".join(f"`{p}`" for p in _used),
+                }
+            chosen[_name] = _fetched[_key]
+    mo.md("  \n".join(f"**{_n}**: {describe_source(_e)}" for _n, _e in chosen.items()))
+    return (chosen,)
 
 
 @app.cell(hide_code=True)
@@ -237,7 +264,11 @@ def _():
         Each line is a true wind speed band. A point is the boat speed reached
         at that true wind angle in that wind, as a high percentile of the
         minutes sailed there, which shows what the boat does when sailed well
-        rather than on average. Port and starboard are combined.
+        rather than on average. Port and starboard are combined. **A** is drawn
+        solid, and **B**, if chosen, dashed in the same colours.
+
+        The sliders change polars built from sailing; a polar file is drawn as
+        it is.
         """),
         mo.hstack([quantile_input, min_samples_input], justify="start", gap="2rem"),
     ])
@@ -245,13 +276,15 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _(min_samples_input, quantile_input, samples):
-    polar = build_polar(
-        samples, quantile=quantile_input.value, min_samples=min_samples_input.value
-    )
+def _(chosen, min_samples_input, quantile_input):
+    polar = polar_of(chosen["A"], quantile_input.value, min_samples_input.value)
+    _compare = polar_of(chosen["B"], quantile_input.value, min_samples_input.value) if "B" in chosen else []
     mo.stop(not polar, mo.callout(mo.md("Not enough minutes in any band yet."), kind="info"))
+    _angles = best_angles_table(polar)
+    if _compare:
+        _angles = mo.ui.tabs({"A": _angles, "B": best_angles_table(_compare)})
     mo.hstack(
-        [polar_chart(polar), best_angles_table(polar)],
+        [polar_chart(polar, _compare), _angles],
         justify="start",
         gap="2rem",
         align="start",
@@ -263,7 +296,7 @@ def _(min_samples_input, quantile_input, samples):
 def _(polar):
     mo.vstack([
         mo.md(
-            "## Download\n\nThe polar as a tab-separated table, true wind angle "
+            "## Download\n\nPolar **A** as a tab-separated table, true wind angle "
             "down and true wind speed across, in knots: the layout OpenCPN's "
             "weather routing and other routing software read. Gaps are where "
             "there weren't enough minutes."
@@ -276,6 +309,88 @@ def _(polar):
         ),
     ])
     return
+
+
+@app.cell(hide_code=True)
+def _():
+    # The files added, by name, kept across picks until cleared
+    get_files, set_files = mo.state({})
+    return get_files, set_files
+
+
+@app.cell(hide_code=True)
+def _(set_files):
+    _files = [".csv", ".tsv", ".txt", ".pol"]
+    csv_input = mo.ui.file(
+        filetypes=_files,
+        multiple=True,
+        kind="area",
+        label="Sailing data (CSV) or polars (.pol)",
+        on_change=lambda picked: set_files(
+            lambda files: files | {f.name: f.contents for f in picked}
+        ),
+    )
+    # The kernel's own files: this computer's when run natively, but in the
+    # browser only Pyodide's empty file system, so not offered there
+    browser_input = None if "pyodide" in sys.modules else mo.ui.file_browser(
+        initial_path=os.path.expanduser("~"),
+        filetypes=_files,
+        selection_mode="file",
+        multiple=True,
+        label="Or pick files on this computer",
+        on_change=lambda picked: set_files(
+            lambda files: files | {f.path.name: f.path.read_bytes() for f in picked}
+        ),
+    )
+    clear_btn = mo.ui.button(label="Clear files", on_click=lambda _: set_files({}))
+    mo.vstack([
+        mo.md(r"""
+        ## Add your own data
+
+        Add files to build polars from, or to compare with. Each file you
+        choose is kept, listed by its name in **A** and **B** at the top, until
+        you press **Clear files**. A file of the same name replaces the one
+        there.
+
+        - **A History Export from Data Lab.** In the History Export notebook,
+        fetch `navigation.speedThroughWater,environment.wind.*` over a duration
+        you were sailing, and press **Download CSV**. Use
+        `navigation.speedOverGround` instead if the boat has no log. It's
+        summarised a minute at a time, as SignalK history is. CSVs from
+        `signalk-cli history` work too.
+        - **A table of your own sailing**, from a logger, a spreadsheet or
+        another program: columns for true wind speed, true wind angle and boat
+        speed, in knots and degrees, named `tws`, `twa` and `bsp`, or `True
+        wind speed`, `True wind angle` and `Boat speed`. Each row counts as a
+        minute, so a row a minute is best. Angles to port can be negative or
+        between 180 and 360 degrees.
+        - **A polar**, such as the designer's or a sailmaker's, or one
+        downloaded from this notebook: true wind speeds across the first row,
+        then a row for each true wind angle with the boat speeds, in knots,
+        separated by tabs, semicolons, commas or spaces. This is the layout
+        OpenCPN reads, as a `.pol`, or a CSV starting `TWA\TWS`. It's drawn as
+        it is.
+
+        In the browser, a file you choose is read there and never uploaded,
+        and is kept only until the page is reloaded.
+        """),
+        csv_input,
+        mo.md(
+            "<small>A History Export CSV, a CSV of `tws`, `twa` and `bsp`, or a polar: a `.pol`, "
+            "or a CSV starting `TWA\\TWS`. Choose several at once if you like.</small>"
+        ),
+        *([browser_input] if browser_input is not None else []),
+        clear_btn,
+    ])
+    return
+
+
+@app.cell(hide_code=True)
+def _(get_files):
+    added_data = {}
+    _notes = [add_file(added_data, _name, _data) for _name, _data in get_files().items()]
+    mo.vstack(_notes)
+    return (added_data,)
 
 
 @app.cell(hide_code=True)
@@ -371,6 +486,256 @@ def demo_samples() -> dict:
 
 
 @app.function(hide_code=True)
+def read_csv(text: str) -> list:
+    """Rows of a CSV, comma, semicolon or tab separated."""
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
+    except csv.Error:
+        dialect = csv.excel
+    return [row for row in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in row)]
+
+
+@app.function(hide_code=True)
+def number(text: str) -> float | None:
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
+@app.function(hide_code=True)
+def samples_from_csv(text: str) -> tuple:
+    """Samples from a CSV, and a note of where they came from.
+
+    Two shapes are read. A Data Lab History Export (or signalk-cli) CSV has a
+    row per timestamp and path, in SignalK's units; it is summarised a minute
+    at a time as the notebook does. Any other CSV needs a column each for
+    true wind speed, true wind angle and boat speed, in knots and degrees.
+    """
+    rows = read_csv(text)
+    if len(rows) < 2:
+        raise LookupError("The file has no rows of data.")
+    header = [h.strip().lower() for h in rows[0]]
+    if {"timestamp", "path"} <= set(header):
+        return samples_from_history(header, rows[1:])
+    return samples_from_table(header, rows[1:])
+
+
+@app.function(hide_code=True)
+def samples_from_history(header: list, rows: list) -> tuple:
+    """Per-minute samples from History API rows: (timestamp, path, value)."""
+    value_column = next((c for c in ("value", "avg_value") if c in header), None)
+    if value_column is None:
+        raise LookupError("A history CSV needs a `value` or `avg_value` column.")
+    t, p, v = header.index("timestamp"), header.index("path"), header.index(value_column)
+    by_path = {}
+    for row in rows:
+        if len(row) <= max(t, p, v):
+            continue
+        value = number(row[v])
+        if value is None:
+            continue
+        # The first 16 characters of an ISO 8601 timestamp are its minute
+        by_path.setdefault(row[p], {}).setdefault(row[t][:16], []).append(value)
+
+    def pick(candidates, label):
+        path = next((c for c in candidates if c in by_path), None)
+        if path is None:
+            raise LookupError(
+                f"No {label} in the file: export one of " + ", ".join(f"`{c}`" for c in candidates) + "."
+            )
+        return path
+
+    bsp_path = pick(BOAT_SPEED_PATHS, "boat speed")
+    twa_path = pick(WIND_ANGLE_PATHS, "true wind angle")
+    tws_path = pick(WIND_SPEED_PATHS, "true wind speed")
+    bsp, twa, tws = by_path[bsp_path], by_path[twa_path], by_path[tws_path]
+    minutes = sorted(set(bsp) & set(twa) & set(tws))
+    if not minutes:
+        raise LookupError("Boat speed and true wind never fall in the same minute.")
+    samples = {
+        # Speeds are averaged over the minute; the angle is its first, as averaging
+        # angles either side of dead downwind would give head to wind
+        "bsp": np.array([np.mean(bsp[m]) for m in minutes]) * MS_TO_KNOTS,
+        "twa": np.degrees(np.abs([twa[m][0] for m in minutes])),
+        "tws": np.array([np.mean(tws[m]) for m in minutes]) * MS_TO_KNOTS,
+    }
+    return under_sail(samples), ", ".join(f"`{c}`" for c in (bsp_path, twa_path, tws_path))
+
+
+@app.function(hide_code=True)
+def samples_from_table(header: list, rows: list) -> tuple:
+    """Samples from columns of true wind speed and angle and boat speed."""
+    names = ["".join(ch for ch in h if ch.isalnum()) for h in header]
+    found = {}
+    for key, aliases in TABLE_COLUMNS.items():
+        index = next(
+            (i for alias in aliases for i, name in enumerate(names) if name.startswith(alias)), None
+        )
+        if index is None:
+            raise LookupError(
+                "The CSV needs columns named `tws`, `twa` and `bsp` (true wind speed and angle, and "
+                "boat speed, in knots and degrees), or to be a History Export from Data Lab."
+            )
+        found[key] = index
+    values = {key: [] for key in found}
+    for row in rows:
+        cells = [number(row[i]) if i < len(row) else None for i in found.values()]
+        if None in cells:
+            continue
+        for key, value in zip(found, cells):
+            values[key].append(value)
+    samples = {key: np.array(v, dtype=float) for key, v in values.items()}
+    # Port is negative in SignalK, and 180 to 360 degrees elsewhere
+    twa = np.abs(samples["twa"]) % 360
+    samples["twa"] = np.where(twa > 180, 360 - twa, twa)
+    used = ", ".join(f"`{header[i]}`" for i in found.values())
+    return under_sail(samples), used
+
+
+@app.function(hide_code=True)
+def add_file(added: dict, name: str, data: bytes):
+    """Read a file into `added`, for the A and B dropdowns, and say how it went.
+
+    A polar table, such as the designer's, is used as it is. Any other file is
+    read as sailing data, and its polar built as for SignalK history.
+    """
+    try:
+        text = data.decode("utf-8-sig")
+        if is_polar(name, text):
+            points = parse_pol(text)
+            entry = {"kind": "polar", "data": points, "note": f"the polar **{name}**"}
+            summary = f"a polar of {len(points)} points"
+        else:
+            samples, used = samples_from_csv(text)
+            entry = {"kind": "samples", "data": samples, "note": f"**{name}** ({used})"}
+            summary = f"{len(samples['bsp']):,} minutes under sail"
+    except (LookupError, ValueError) as e:
+        return mo.callout(mo.md(f"**Can't read {name}**: {e}"), kind="warn")
+    if entry["kind"] == "samples" and len(entry["data"]["bsp"]) < 30:
+        return mo.callout(
+            mo.md(f"Only {len(entry['data']['bsp'])} minutes under sail with true wind in **{name}**: too few for a polar."),
+            kind="warn",
+        )
+    label = f"File: {name}"
+    while label in added:
+        label += " (again)"
+    added[label] = entry
+    return mo.callout(mo.md(f"**{name}**: {summary}, now in **A** and **B** at the top."), kind="success")
+
+
+@app.function(hide_code=True)
+def data_sources(providers: list, added: dict) -> dict:
+    """The data there is to use here, for the A and B dropdowns.
+
+    Files added on the page come first, as they were added to be used, then
+    the SignalK server's history providers, then the demo season, which is
+    always there. SignalK often marks Kip as the default provider, but it
+    often holds little history, so Kip goes last of the providers.
+    """
+    sources = {label: ("file", label) for label in added}
+    for provider in sorted(providers, key=lambda p: p.lower().startswith("kip")):
+        sources[f"SignalK history: {provider}"] = ("signalk", provider)
+    sources["Demo season"] = ("demo", None)
+    return sources
+
+
+
+@app.function(hide_code=True)
+def default_pair(sources: dict, added: dict) -> tuple:
+    """The labels A and B start on: A the first source of sailing data; B the
+    first polar file added, such as the designer's, else another file added,
+    else nothing."""
+    def polar_file(label):
+        kind, key = sources[label]
+        return kind == "file" and added[key]["kind"] == "polar"
+
+    a = next((label for label in sources if not polar_file(label)), next(iter(sources)))
+    files = [label for label in sources if sources[label][0] == "file" and label != a]
+    b = next((label for label in files if polar_file(label)), files[0] if files else None)
+    return a, b
+
+
+
+@app.function(hide_code=True)
+def describe_source(entry: dict) -> str:
+    """A line saying what a chosen source holds."""
+    if entry["kind"] == "polar":
+        return f"{entry['note']}, {len(entry['data'])} points"
+    return f"{len(entry['data']['bsp']):,} minutes under sail, from {entry['note']}"
+
+
+
+@app.function(hide_code=True)
+def polar_of(entry: dict, quantile: float, min_samples: int) -> list:
+    """A chosen source's polar: built from its sailing, or a polar file's own."""
+    if entry["kind"] == "polar":
+        # Copies, as polar_chart adds each point's place to it
+        return [dict(p) for p in entry["data"]]
+    return build_polar(entry["data"], quantile=quantile, min_samples=min_samples)
+
+
+
+@app.function(hide_code=True)
+def is_polar(name: str, text: str) -> bool:
+    """Whether a file is a polar table rather than sailing data: a .pol file,
+    or one whose first cell names both axes, as `TWA\\TWS` does."""
+    if name.lower().endswith(".pol"):
+        return True
+    first = next((line for line in text.splitlines() if line.strip()), "")
+    cell = re.split(r"[\t;, ]", first.strip().lower())[0]
+    return "twa" in cell and "tws" in cell
+
+
+
+@app.function(hide_code=True)
+def parse_pol(text: str) -> list:
+    """Points of a polar file: true wind angle down, true wind speed across.
+
+    The layout OpenCPN and this notebook's download use, tab, semicolon,
+    comma or space separated, with the speeds in knots. Blank or zero cells
+    are gaps.
+    """
+    lines = [
+        line for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith(("#", "!", ";"))
+    ]
+    if len(lines) < 2:
+        raise ValueError("The file has no rows of speeds.")
+    separator = next((sep for sep in ("\t", ";", ",") if sep in lines[0]), None)
+
+    def cells(line):
+        return [c.strip() for c in (line.split(separator) if separator else line.split())]
+
+    # Whole wind speeds as ints, so 6.0 shares a colour with a built polar's 6
+    winds = [number(c) for c in cells(lines[0])[1:]]
+    winds = [int(w) if w is not None and w.is_integer() else w for w in winds]
+    points = []
+    for line in lines[1:]:
+        row = cells(line)
+        angle = number(row[0])
+        if angle is None or not 0 < angle <= 180:
+            continue
+        for tws, cell in zip(winds, row[1:]):
+            bsp = number(cell) if cell else None
+            if tws and bsp:
+                points.append({
+                    "tws": tws,
+                    "twa": angle,
+                    "bsp": bsp,
+                    "vmg": round(bsp * math.cos(math.radians(angle)), 2),
+                    "minutes": None,
+                })
+    if not points:
+        raise ValueError(
+            "No speeds found. The first row should be the wind speeds and the first "
+            "column the angles, as in the polar download."
+        )
+    return points
+
+
+@app.function(hide_code=True)
 def build_polar(samples: dict, quantile: float = 0.9, min_samples: int = 5, angle_step: int = 10) -> list:
     """Points of the polar: band, angle and boat speed, from the samples.
 
@@ -401,16 +766,18 @@ def build_polar(samples: dict, quantile: float = 0.9, min_samples: int = 5, angl
 
 
 @app.function(hide_code=True)
-def polar_chart(polar: list):
+def polar_chart(polar: list, compare: list | None = None):
     """The classic half-circle polar plot, in altair.
 
     Altair has no polar coordinates, so each point is placed at
     (speed x sin angle, speed x cos angle), with rings and spokes drawn the
-    same way. Wind blows from the top.
+    same way. Wind blows from the top. A second polar to `compare` is drawn
+    dashed, in the same colours.
     """
-    top = max(p["bsp"] for p in polar)
+    compare = compare or []
+    top = max(p["bsp"] for p in polar + compare)
     radius = 2 * math.ceil(top / 2 + 0.25)
-    for p in polar:
+    for p in polar + compare:
         a = math.radians(p["twa"])
         p["x"], p["y"] = p["bsp"] * math.sin(a), p["bsp"] * math.cos(a)
 
@@ -456,14 +823,31 @@ def polar_chart(polar: list):
             alt.Tooltip("minutes:Q"),
         ],
     )
-    return (grid + text + lines).properties(width=size / 2, height=size)
+    chart = grid + text + lines
+    if compare:
+        chart += alt.Chart(alt.Data(values=compare)).mark_line(
+            point=alt.OverlayMarkDef(filled=False), strokeDash=[5, 4], interpolate="monotone"
+        ).encode(
+            x=x,
+            y=y,
+            order="twa:Q",
+            color=alt.Color("tws:O"),
+            tooltip=[
+                alt.Tooltip("tws:O", title="B: true wind kn"),
+                alt.Tooltip("twa:Q", title="B: true wind angle °"),
+                alt.Tooltip("bsp:Q", title="B: boat speed kn"),
+                alt.Tooltip("vmg:Q", title="B: VMG kn"),
+            ],
+        )
+    return chart.properties(width=size / 2, height=size)
 
 
 @app.function(hide_code=True)
 def best_angles_table(polar: list):
     """Per wind band: the angle and speed with the best VMG up and downwind."""
     rows = []
-    for band in TWS_BANDS:
+    # The bands in the polar: a polar file can have its own
+    for band in sorted({p["tws"] for p in polar}):
         points = [p for p in polar if p["tws"] == band]
         if not points:
             continue
