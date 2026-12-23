@@ -13,6 +13,8 @@
 
 ## 📝 Other changes
 
+- Default port for local development moved from `8080` to `8000` to reduce port clashes
+
 ### AI Agents
 
 - The agent bridge (`npm run bridge`, and the command in the docs) uses `@agentclientprotocol/claude-agent-acp`, the new name of the deprecated `@zed-industries/claude-code-acp`
