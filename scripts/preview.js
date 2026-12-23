@@ -8,7 +8,7 @@ const path = require("node:path");
 const express = require("express");
 
 const root = path.join(__dirname, "..");
-const port = Number(process.env.PORT || 8080);
+const port = Number(process.env.PORT || 8000);
 // Where the running preview's pid is kept, for npm run preview:stop
 const pidFile = path.join(root, ".cache", "preview.pid");
 const target = new URL(process.env.SIGNALK_URL || "http://localhost:3000");

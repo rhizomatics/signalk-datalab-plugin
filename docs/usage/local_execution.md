@@ -9,7 +9,7 @@ description: How to run notebooks outside of the Data Lab webapp
 To run the notebook outside of SignalK / webbrowser context, make sure `uv` is installed, then use its `uvx` tool to run Marimo with all of its dependencies automatically provisioned.
 
 ```bash
-# if you are running from a complicated environment, you might need `--allow-origins https://myserver:8080` at the end
+# if you are running from a complicated environment, you might need `--allow-origins https://myserver:8000` at the end
 uvx --with polars marimo run notebooks/signalk.py # read only notebook
 uvx --with polars marimo edit notebooks/signalk.py # edit and run notebook
 ```
@@ -40,4 +40,4 @@ To preview the WASM build in a browser, as SignalK would serve it, use
 SIGNALK_URL=http://my-boat.local:3000 npm run preview
 ```
 
-This builds `public/` and serves it on http://localhost:8080 (override with `PORT`), proxying `/signalk/*` API calls to `SIGNALK_URL` (default `http://localhost:3000`). Use `npm run preview:serve` to skip the rebuild.
+This builds `public/` and serves it on http://localhost:8000 (override with `PORT`), proxying `/signalk/*` API calls to `SIGNALK_URL` (default `http://localhost:3000`). Use `npm run preview:serve` to skip the rebuild.
