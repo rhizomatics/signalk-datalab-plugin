@@ -12,9 +12,11 @@ It comes with several _experiments_, working notebooks that use different ways t
 
 [Live demo: Performance Polars](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/)
 
-![Notebook Gallery](docs/assets/screenshots/gallery.png)
-
 Use the [Quick Start](docs/configuration/quick_start.md) to get up and running.
+
+## Home Page
+
+![Notebook Gallery](docs/assets/screenshots/gallery.png)
 
 > [!NOTE]
 > **Why Marimo and not Jupyter?**
