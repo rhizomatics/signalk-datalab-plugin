@@ -11,6 +11,10 @@
   - Developing with Claude Code uses `marimo pair` to change and run the live notebook's cells, instead of marimo's MCP server. `npm run agent` no longer starts the MCP server or turns off marimo's access token, and `.mcp.json` is gone
   - New `CLAUDE.md` for the `marimo pair` workflow, and a shorter `notebooks/CLAUDE.md`, keeping the browser (WASM) notes and replacing marimo's generic prompt with a few rules
 
+## 📚 Documentation
+
+- New live page, [Try Performance Polars](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/): the polar diagram running in your browser on the demo data, no boat or SignalK server needed. The docs site's `.mdx` pages can now hold live marimo cells, with marimo's [mdx-marimo](https://github.com/marimo-team/mdx-marimo)
+
 ## 🔧 Maintenance
 
 - Notebook development uses marimo 0.26 or later

@@ -7,6 +7,8 @@ description: A pre-built notebooks that uses Ibis Framework to build Performance
 
 The **Performance Polars** notebook builds a polar diagram from your own sailing: boat speed at each true wind angle, for each band of true wind speed, from per-minute summaries the server works out through Ibis. It shows the best angles for VMG upwind and downwind, and downloads the polar as a `.pol` table for OpenCPN's weather routing and other routing software. It needs true wind (`environment.wind.angleTrueWater` and `environment.wind.speedTrue`, as the derived-data plugin calculates them) and boat speed. **Demo data** shows a made-up season on a 36 ft cruiser.
 
+[Try the polar in your browser](https://signalk-datalab.rhizomatics.org.uk/notebooks/try-performance-polars/) with the demo data, no boat or SignalK server needed.
+
 > [!NOTE]
 > Time under engine isn't excluded, so it shows as fast sailing; choose durations that are mostly sailing.
 

@@ -23,6 +23,19 @@ come with limits that get in the way of real work:
 - A coding agent can only reach a browser notebook through marimo's External agents feature, which marimo 0.26
   deprecated in favour of `marimo pair`. `marimo pair` needs a marimo server, so it can't reach a browser notebook
 
+### marimo's Direction
+
+marimo's recent work splits by where Python runs. Agents and editing go to notebooks on a server: `marimo pair`, and
+the host protocol that the editor, the CLI and paired agents share since 0.26. Python in the browser goes to
+publishing: [mdx-marimo](https://github.com/marimo-team/mdx-marimo), quarto-marimo and jupyter-book-marimo put
+reactive cells into other sites' pages, and marimo has announced a static export that needs no Python at all. Its
+announcement describes the WASM HTML export, which Data Lab ships, as a way to share a single notebook.
+
+Data Lab's browser mode is the in-browser editor (`marimo export html-wasm --mode edit`), which sits between the two.
+marimo still maintains it (0.26 fixed saving and start-up recovery), but new editing and agent features are going
+to server notebooks. Server mode is where those features will be available; browser mode stays the default, for
+running notebooks and for light work in them.
+
 ## Constraints
 
 - **No heavier npm install.** Installing npm packages on a Pi-class server is slow and uses a lot of memory.
@@ -150,6 +163,43 @@ request for **read-only** permission. An admin approves it under Security, Acces
 token in its data directory and passes it to the container as `SIGNALK_TOKEN`. That's SignalK's standard flow
 for devices, and nobody has to paste a token into config.
 
+### Alternative: marimohub
+
+[marimohub](https://github.com/marimo-team/marimohub) is marimo's self-hostable notebook platform (Apache-2.0,
+v0.7.8 in December 2026, released several times a week). Instead of a Data Lab image running plain `marimo edit`,
+the container mode could run marimohub, with a Data Lab sandbox image for its kernels. By its docs, it already does
+much of what this RFC plans to build, and adds authoring features:
+
+| This RFC plans                                           | marimohub has                                                                                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `notebooksDir`, with forks hiding the bundled originals  | Projects, notebook versions and snapshots, in an object store that can be the filesystem      |
+| `edit` for admins, `run` for crew (Maintainer Decisions) | Roles per project: `editor` and up edit, `app-user` can only use apps                         |
+| Memory limits from signalk-container                     | A `docker` or `podman` compute backend, a container per kernel, with CPU and memory profiles  |
+| Admin-only proxy that adds marimo's token                | `proxy-header` auth, trusting identity headers from a proxy, which the plugin's proxy can set |
+| Browser mode stays separate                              | Optional browser compute: the editor runs Python on the user's device in Pyodide              |
+
+Other features come with it: idle sessions are stopped, apps get their own app links, and VS Code or OpenCode can
+attach to an editing sandbox.
+
+Against it:
+
+- **Built for clusters and clouds.** Its deployment guides are Helm, Kubernetes and the clouds. The hub publishes
+  `linux-x64` and `linux-arm64` server binaries, but its memory use beside SignalK on a Pi is unknown, and a
+  container per kernel adds to it.
+- **The Docker backend needs the Docker socket.** The hub starts kernel containers itself, so it needs access to
+  the Docker or Podman API. That is more than signalk-container gives a managed container today. The `local`
+  backend, kernels as subprocesses in the hub's own container, avoids that, but its docs call it local development.
+- **Browser compute wants its own domain.** Its docs ask for a domain isolated from the hub's login cookies, set up
+  with wildcard DNS. A boat network with one server and no domain doesn't have that, so browser mode would stay
+  this plugin's own WASM export.
+- **Identity is email-based.** `proxy-header` checks allowed email domains, and SignalK users have user names, not
+  email addresses.
+- **It is young.** It is pre-1.0 and changes weekly, so the plugin would follow a moving target.
+
+If it fits, phase 1 builds the Data Lab sandbox image instead of a whole marimo server image, and phase 2 manages
+marimohub instead of marimo. The proxy stays, setting identity headers instead of adding a token. The plugin keeps
+less of its own code (the notebooks directory, overrides and roles) in exchange for running a bigger service.
+
 ## Phases
 
 0. **No container yet.** Add the `notebooksDir` setting, the self-hosted URL with the gallery's "open on server"
@@ -173,6 +223,8 @@ for devices, and nobody has to paste a token into config.
    tried.
 4. Does `marimo pair --url` work through the proxy, streamed responses included, and which way should admins get
    marimo's token: shown by the plugin, or an SSH tunnel?
+5. Does marimohub fit: its memory use on a Pi with the `docker` or `local` compute backend, whether
+   signalk-container can give it the container API, and whether `proxy-header` accepts SignalK user names?
 
 ### Maintainer Decisions
 

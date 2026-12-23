@@ -2,8 +2,12 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import starlightLlmsTxt from "starlight-llms-txt";
 import fs from "node:fs";
+import path from "node:path";
 import GithubSlugger from "github-slugger";
 import { satteri } from "@astrojs/markdown-satteri";
+import { unified } from "@astrojs/markdown-remark";
+import mdx from "@astrojs/mdx";
+import { remarkMarimo } from "@marimo-team/mdx-marimo/remark";
 import githubAlerts from "./github-alerts.mjs";
 import docLinks from "./doc-links.mjs";
 import proxyBase from "./proxy-base.mjs";
@@ -50,6 +54,16 @@ function readmeSidebar() {
   };
 
   return build(0, 2);
+}
+
+// The uv for mdx-marimo's build: the one on the PATH, outside node_modules. npm run puts node_modules/.bin first,
+// where @manzt/uv's stand-in would download a uv of its own, older than uv.toml needs.
+function uvOnPath() {
+  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
+    const uv = path.join(dir, process.platform === "win32" ? "uv.exe" : "uv");
+    if (!dir.includes("node_modules") && fs.existsSync(uv)) return uv;
+  }
+  throw new Error("uv isn't on the PATH: the live notebook pages (.mdx) need it to build");
 }
 
 function allowedHosts() {
@@ -113,6 +127,16 @@ export default defineConfig({
           .map((d) => sidebarGroup(`../docs/${d.name}`)),
       ],
       plugins: [starlightLlmsTxt()],
+    }),
+    // .mdx pages can hold live marimo cells (mdx-marimo), which run in the reader's browser. Its remark plugin
+    // needs the unified processor, so .mdx pages use that while .md pages stay on Sätteri; Starlight's own
+    // Markdown transforms (asides, heading anchors) don't run on .mdx pages, so they use its components
+    // instead. Starlight adds no mdx() of its own when one is configured, and this comes after it so that Starlight's
+    // code blocks (Expressive Code) work on .mdx pages. The plugin runs the cells once at build
+    // time, with uv.
+    mdx({
+      optimize: true,
+      processor: unified({ remarkPlugins: [[remarkMarimo, { compiler: { uvCommand: uvOnPath() } }]] }),
     }),
   ],
 });

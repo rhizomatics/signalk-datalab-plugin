@@ -33,6 +33,10 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: site/package-lock.json
+      # The live notebook pages (.mdx) run their marimo cells with uv while the site builds
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - run: npm ci
         working-directory: site
       - run: npm run build
