@@ -1,6 +1,6 @@
 {
   "name": "@rhizomatics/signalk-datalab-plugin",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Interactive data analysis notebooks for SignalK, using Marimo running in the browser. Experiment with dataframes, live streaming charts, geospatial queries, DuckDB, signalk-cli, polars, Ibis Framework in pre-packaged notebooks. BETA, use with caution. ",
   "keywords": [
     "data",
@@ -51,8 +51,8 @@
     "docs:logs": "npm --prefix site run astro -- dev logs",
     "test": "tsc && node --test test/*.test.js",
     "coverage": "tsc && node --test --experimental-test-coverage --test-coverage-include=dist/** test/*.test.js",
-    "bridge": "cd agent && npx stdio-to-ws \"npx @zed-industries/claude-code-acp\" --port 3017",
-    "agent": "uv run --with-requirements requirements.txt --with \"marimo[mcp]\" marimo edit notebooks/signalk.py --watch --mcp --no-token --port 2718",
+    "bridge": "cd agent && npx stdio-to-ws \"npx @agentclientprotocol/claude-agent-acp\" --port 3017",
+    "agent": "uv run --with-requirements requirements.txt marimo edit notebooks/signalk.py --port 2718",
     "lab": "uv run --project packages/ibis-signalk --with-requirements requirements.txt --with \"signalk-cli>=3.0.0\" marimo edit . --watch",
     "build:wheel": "node scripts/build-wheel.js",
     "fmt": "oxfmt",

@@ -3,7 +3,11 @@
     "allow": [
       "Bash(npm run *)",
       "Bash(uv run --with-requirements requirements.txt marimo check *)",
-      "Bash(uv run --with-requirements requirements.txt marimo export *)"
+      "Bash(uv run --with-requirements requirements.txt marimo export *)",
+      "Bash(uv run --with-requirements requirements.txt marimo pair list *)",
+      "Bash(uv run --with-requirements requirements.txt marimo pair docs *)",
+      "Bash(uv run --with-requirements requirements.txt marimo pair execute *)",
+      "Bash(uv run --with-requirements requirements.txt marimo pair --help)"
     ]
   },
   "hooks": {

@@ -20,6 +20,8 @@ come with limits that get in the way of real work:
 - A running cell can only be interrupted on a cross-origin isolated (`https` or `localhost`) page
 - Notebooks are exported to HTML at build time, so users can't add or keep their own notebooks on the boat
 - A tablet's or phone's memory and CPU limit how much data a notebook can handle
+- A coding agent can only reach a browser notebook through marimo's External agents feature, which marimo 0.26
+  deprecated in favour of `marimo pair`. `marimo pair` needs a marimo server, so it can't reach a browser notebook
 
 ## Constraints
 
@@ -114,6 +116,24 @@ directly. The plugin proxies it under `/plugins/signalk-datalab-plugin/server/`:
   its SignalK access.
 - The proxy adds marimo's token, so users only log in to SignalK
 
+### Pairing an Agent
+
+A server notebook can be paired with a coding agent, which a browser notebook can no longer count on (see Problems
+to Solve). An admin's Claude Code, Codex or OpenCode, on their own machine, runs
+`marimo pair execute --url <proxy URL> --token <token>` to read, change and run the notebook's cells. This works
+only through `marimo edit`, which is admin-only here.
+
+- **The proxy** forwards marimo's host API, under `/api/marimo/v1` and including its streamed responses, as well
+  as the page and `/ws`. `pair` resolves the API under the base URL, so marimo is started with `--base-url` set to
+  the proxy's path.
+- **The token.** `pair` has no SignalK login. It needs marimo's own token, the one the proxy adds for browsers. The
+  plugin can show it to admins, for example on its admin-only config page, or admins pair through an SSH tunnel to
+  the host's loopback port instead.
+- **Run mode.** Since marimo 0.26.1 the host API refuses notebooks served with `marimo run`, so a crew app run that
+  way can't be paired or have its hidden cell source read through that API.
+- marimo's built-in assistant has _Read only_, _Suggest edits_ and _Full access_ modes since 0.26. It needs an API
+  key for a model provider, which belongs to the admin, not the image.
+
 ### SignalK Access From the Kernel
 
 In browser mode, notebooks call SignalK from the browser and use the user's login (`credentials="include"`).
@@ -142,17 +162,27 @@ for devices, and nobody has to paste a token into config.
 
 ## Open Questions
 
+### Solve in Preview Env
+
 1. Can a plugin raise a device access request and receive the token, or does SignalK only offer that flow to
    clients outside the server? If not, the admin pastes a token generated in the admin UI.
-2. Should `signalk-container-helper` be a dependency, or should the plugin call the manager's API directly? The
+2. Does the image's memory use fit alongside SignalK and a history provider on a 2 GB Pi? This decides the default
+   resource limits.
+3. Should `signalk-container-helper` be a dependency, or should the plugin call the manager's API directly? The
    helper is ESM-only and this plugin is CommonJS. Node 24's `require()` of ES modules should load it; not yet
    tried.
-3. Which marimo command: `marimo edit` on the directory, which allows editing and adding notebooks, or
+4. Does `marimo pair --url` work through the proxy, streamed responses included, and which way should admins get
+   marimo's token: shown by the plugin, or an SSH tunnel?
+
+### Maintainer Decisions
+
+2. Which marimo command: `marimo edit` on the directory, which allows editing and adding notebooks, or
    `marimo run`, which only runs them? Probably `edit`, as an admin-only feature.
-4. Should the bundled notebooks be copied into `notebooksDir` on first start, or read from the plugin's copy, with
+   - edit for admins, run for crew
+3. Should the bundled notebooks be copied into `notebooksDir` on first start, or read from the plugin's copy, with
    the local directory only overriding? Copying lets users edit them in place. Reading from the plugin keeps them
    updated.
-5. Should non-admin users ever be able to open server notebooks, for example with `marimo run` and the kernel's
+   - Read from plugin's copy and let users fork them, and by default the fork hides the original
+4. Should non-admin users ever be able to open server notebooks, for example with `marimo run` and the kernel's
    read-only token?
-6. Does the image's memory use fit alongside SignalK and a history provider on a 2 GB Pi? This decides the default
-   resource limits.
+   - Yes, it should be possible to create notebook apps, that might run on a chartplotter display (perhaps admin account but anyone on board could access) or on crew devices
