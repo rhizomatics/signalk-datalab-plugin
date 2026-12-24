@@ -15,13 +15,16 @@
     "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/markdown-satteri": "^0.5.1",
     "@astrojs/mdx": "^8.2.1",
-    "@astrojs/starlight": "^0.42.10",
+    "@astrojs/starlight": "^0.43.4",
     "@marimo-team/mdx-marimo": "^0.0.5",
-    "astro": "^7.4.7",
+    "astro": "^7.5.3",
     "github-slugger": "^2.0.0",
     "i": "^0.3.7",
     "satteri": "^0.11.7",
     "sharp": "^0.35.4",
     "starlight-llms-txt": "^0.12.0"
+  },
+  "overrides": {
+    "domutils": "^4.1.0"
   }
 }
