@@ -48,7 +48,7 @@ The notebooks are plain Python files, so any coding agent can edit them. The rep
 
    This opens the notebook for editing on http://localhost:2718. Keep its browser tab open: marimo only starts the notebook once a browser has opened it.
 
-2. In another terminal in the repo, start Claude Code with `claude`. The repo's [CLAUDE.md](../../CLAUDE.md) tells it to use `marimo pair`, and marimo's own instructions for it come with marimo. You can also install marimo's `marimo-pair` plugin, which teaches Claude Code to pair in any project:
+2. In another terminal in the repo, start Claude Code with `claude`. The repo's [AGENTS.md](../../AGENTS.md) tells it to use `marimo pair`, and marimo's own instructions for it come with marimo. You can also install marimo's `marimo-pair` plugin, which teaches Claude Code to pair in any project:
 
    ```bash
    claude plugin marketplace add marimo-team/marimo-pair
@@ -61,4 +61,4 @@ marimo finds the notebooks running on your machine and passes their access token
 
 In marimo 0.26, notebooks can also send messages to the agent paired with them, as a preview feature. One of them, **Send error to agent** on a failed cell, passes its code and traceback to Claude. The paired agent shows in the notebook's footer.
 
-Edits made through `marimo pair` don't trigger the project's `marimo check` hook, so [CLAUDE.md](../../CLAUDE.md) asks Claude to run `marimo check` on the notebook when it has finished. When Claude edits notebook files directly, with no notebook running, project settings in [.claude/](../../.claude/) run `marimo check` after every edit and feed any problems back to Claude. [notebooks/CLAUDE.md](../../notebooks/CLAUDE.md) covers marimo's rules and what works in the browser (WASM) build.
+Edits made through `marimo pair` don't trigger the project's `marimo check` hook, so [AGENTS.md](../../AGENTS.md) asks Claude to run `marimo check` on the notebook when it has finished. When Claude edits notebook files directly, with no notebook running, project settings in [.claude/](../../.claude/) run `marimo check` after every edit and feed any problems back to Claude. [notebooks/CLAUDE.md](../../notebooks/CLAUDE.md) covers marimo's rules and what works in the browser (WASM) build.
