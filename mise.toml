@@ -3,9 +3,11 @@
 minimum_release_age = "7d"
 
 [tools]
+"github:jdx/arbitre" = "latest"
 node = "lts"
 oxfmt = "latest"
 # npm backend, not the aqua default: aqua's oxc monorepo tag mapping (oxlint_v/apps_v)
 # breaks `latest` resolution under minimum_release_age
 "npm:oxlint" = "latest"
 prek = "latest"
+shellcheck = "latest"
