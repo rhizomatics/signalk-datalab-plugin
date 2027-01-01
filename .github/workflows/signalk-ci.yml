@@ -20,7 +20,7 @@ jobs:
     permissions:
       contents: read
     # SignalK's shared plugin CI, pinned to a commit of master, where it is maintained
-    uses: SignalK/signalk-server/.github/workflows/plugin-ci.yml@a5cd81b2a5ad372c9d78853b53211f06d77b5d04
+    uses: SignalK/signalk-server/.github/workflows/plugin-ci.yml@5d2879fcc9d5c5420e77020fb5e80f21813f5717
     with:
       build-command: 'curl -LsSf https://astral.sh/uv/install.sh | sh && export PATH="$HOME/.local/bin:$PATH" && npm run build:ts && npm run build:wasm'
       format-check-command: npm run fmt:check
