@@ -41,8 +41,8 @@ running notebooks and for light work in them.
 - **No heavier npm install.** Installing npm packages on a Pi-class server is slow and uses a lot of memory.
   `dependencies` stay `compression` and `express`. Python and its packages are never installed through npm.
 - **No runtime cost when it's off.** A server that uses only the browser notebooks runs exactly what it runs today.
-- **armv7 stays supported.** CI runs with `enable-armv7: true`, and the App Store lists the plugin as supported on
-  armv7 (Cerbo GX and others). The browser notebooks are what make that true.
+- **armv7 stays supported** (Cerbo GX and others). The browser notebooks are what make that true. It's no longer tested
+  in CI, as SignalK's shared plugin CI dropped its armv7 job in September 2026.
 - **Notebooks run in both modes.** The bundled notebooks already branch on `"pyodide" in sys.modules` (local
   `pyfetch` stand-in, `micropip` installs, browser WebSocket in `live_stream.py`), because `npm run lab` runs them
   natively. Server mode builds on this, so there is one set of notebooks, not two.
@@ -87,8 +87,8 @@ managed container or self-hosted elsewhere. That gives the container and self-ho
 
 Container mode is left out of the config schema when `process.arch === "arm"`, and the plugin's description says
 why. Venus OS on a Cerbo GX has no container runtime in any case. The image is built for `linux/amd64` and
-`linux/arm64` only, the platforms polars and DuckDB publish wheels for. `enable-armv7: true` stays in CI, because
-the browser mode is the plugin's armv7 support.
+`linux/arm64` only, the platforms polars and DuckDB publish wheels for. The browser mode is the plugin's armv7
+support.
 
 ### Local Notebooks Directory
 
