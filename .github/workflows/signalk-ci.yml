@@ -23,7 +23,6 @@ jobs:
     uses: SignalK/signalk-server/.github/workflows/plugin-ci.yml@a5cd81b2a5ad372c9d78853b53211f06d77b5d04
     with:
       build-command: 'curl -LsSf https://astral.sh/uv/install.sh | sh && export PATH="$HOME/.local/bin:$PATH" && npm run build:ts && npm run build:wasm'
-      enable-armv7: true
       format-check-command: npm run fmt:check
       coverage-command: npm run coverage
       # An exception to policies/signalk_versions.md in rhizomatics/hq: datalab is experimental, so it requires Node 24
